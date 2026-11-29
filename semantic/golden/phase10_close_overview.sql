@@ -1,7 +1,7 @@
 -- Phase 10 golden tests: the Close overview is a close checklist, computed in SQL (public.ui_close_checklist / ui_close_summary / ui_close_dates).
 -- Baseline (nothing decided or approved): 14 of 14 source files counted; 18 of 19 controls verified (B4 open); 0 of 9 error/needs-info findings decided (6 errors + 3 needs info);
 -- 0 of 5 billing corrections approved (CORR-03 Zephyr is already issued and is not counted); 0 of 4 entries approved; 7 of 8 pre-export checks pass (Controller approval pending);
--- 1 of 9 open items resolved (O-4); a run is recorded. 2 of 8 steps done = 25%. Tasks: 1 control + 9 findings + 5 corrections + 4 entries + 9 open items = 28 listed, 27 open.
+-- 1 of 9 open items resolved (O-4); a run is recorded. The full path to 'Ready to close' through in-app actions is run, rolled back, by scripts/test_close_actions.py. 2 of 8 steps done = 25%. Tasks: 1 control + 9 findings + 5 corrections + 4 entries + 9 open items = 28 listed, 27 open.
 with st as materialized (select * from public.ui_close_checklist), sm as materialized (select * from public.ui_close_summary), dt as materialized (select * from public.ui_close_dates), tk as materialized (select * from public.ui_close_tasks)
 select test_name, expected, actual, (expected = actual) as pass from (
   select 'eight checklist steps in order' as test_name, 'Source data loaded and counted|Controls verified|Findings decided|Billing corrections approved|Journal entries approved|Pre-export checks|Open items resolved|Latest run recorded' as expected, (select string_agg(step, '|' order by sort_no) from st) as actual
@@ -16,6 +16,13 @@ select test_name, expected, actual, (expected = actual) as pass from (
   union all select 'summary: done, total, blocked, percent, ready', '2/8/0/25/false', (select done_steps || '/' || total_steps || '/' || blocked_steps || '/' || pct_done || '/' || ready_to_close from sm)
   union all select 'what is left names every open step', 'Controls verified; Findings decided; Billing corrections approved; Journal entries approved; Pre-export checks; Open items resolved', (select left_to_do from sm)
   union all select 'key dates', 'Oct 1 to Oct 31, 2026|Nov 11, 2026, 6:00 PM MT|Oct 31, 2026|Nov 12, 2026|Nov 12, 2026', (select string_agg(value, '|' order by sort_no) from dt)
+  union all select 'close actions: none recorded at baseline, exceptions 0', '0/0', (select (select count(*) from ops.close_actions) || '/' || exceptions from sm)
+  union all select 'control B4 is pending and not accepted as an exception', 'B4/pending/false', (select control_id || '/' || status || '/' || exception_accepted from public.ui_controls_state where status = 'pending')
+  union all select 'only the pending control (B4) can be accepted: every other control is a pass', '18/1', (select count(*) filter (where status = 'pass') || '/' || count(*) filter (where status = 'pending') from public.ui_controls_state)
+  union all select 'open items: 8 open, 1 resolved from the data, none resolved in the app', '8/1/0', (select count(*) filter (where status = 'Open') || '/' || count(*) filter (where status = 'Resolved') || '/' || count(*) filter (where resolved_by is not null) from public.ui_open_items_state)
+  union all select 'the four close-action write functions are not executable by the browser roles', '0/4', (select count(*) filter (where has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')) || '/' || count(*)
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('ui_resolve_open_item', 'ui_reopen_open_item', 'ui_accept_control_exception', 'ui_revoke_control_exception'))
+  union all select 'the close-action log table is not readable or writable by the browser roles', 'false/false', (select has_table_privilege('anon', 'ops.close_actions', 'select')::text || '/' || has_table_privilege('anon', 'ops.close_actions', 'insert')::text)
   union all select 'every step links to a page', '8', (select count(*) from st where href like '/%')::text
   union all select 'tasks per step: control 1, findings 9, corrections 5, entries 4, open items 9', '2:1|3:9|4:5|5:4|7:9', (select string_agg(step_no || ':' || n, '|' order by step_no) from (select step_no, count(*) n from tk group by 1) x)
   union all select 'tasks open vs listed at baseline (only O-4 is done)', '27/28', (select open_tasks || '/' || listed_tasks from sm)

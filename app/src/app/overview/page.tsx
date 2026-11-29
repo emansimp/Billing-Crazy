@@ -28,7 +28,7 @@ export default async function CloseOverview({ searchParams }: { searchParams: Pr
           <div className="muted" style={{ marginTop: 4 }}>October 2026 close · {header?.customers} customers · Evidence cutoff {header && cutoffLabel(header.cutoff)}</div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <Chip tone={ready ? "ok" : "info"}>{ready ? "Ready to close" : header?.status_label}</Chip>
+          <Chip tone={ready ? "ok" : "info"}>{ready ? (Number(summary?.exceptions) > 0 ? "Ready to close, with an exception" : "Ready to close") : header?.status_label}</Chip>
           <Link className="btn btn-p" href="/journal">Go to journal entries</Link>
         </div>
       </div>
@@ -40,7 +40,8 @@ export default async function CloseOverview({ searchParams }: { searchParams: Pr
             <div><span style={{ fontSize: 34, fontWeight: 700 }}>{summary?.done_steps} of {summary?.total_steps}</span> <span className="muted">steps complete</span></div>
             <div style={{ height: 10, borderRadius: 999, background: "var(--border)", overflow: "hidden" }}><div style={{ width: `${summary?.pct_done ?? 0}%`, height: "100%", background: "var(--accent)" }} /></div>
             <div>{ready ? "Every step is complete. The period can be closed." : <><b>Left to do:</b> <span className="muted">{summary?.left_to_do}.</span></>}</div>
-            <div className="muted" style={{ fontSize: 12 }}>The bar counts finished steps out of {summary?.total_steps}. A step is finished when all of its tasks below are done.</div>
+            {Number(summary?.exceptions) > 0 && <div style={{ fontSize: 13 }}><Chip tone="blue">{summary?.exceptions} accepted exception{Number(summary?.exceptions) > 1 ? "s" : ""}</Chip> <span className="muted">{summary?.exception_note}</span></div>}
+            <div className="muted" style={{ fontSize: 12 }}>The bar counts finished steps out of {summary?.total_steps}. A step is finished when all of its tasks below are done. Decide findings on their own pages, approve entries on Journal entries, and resolve open items or accept a control exception on the Reconciliation pages.</div>
             {!ready && next.length > 0 && (
               <div style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 10 }}>
                 <div className="lbl">Next actions · {summary?.open_tasks} tasks left</div>
