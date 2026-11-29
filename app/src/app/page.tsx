@@ -3,6 +3,7 @@ import { view, one } from "@/lib/db";
 import { money, cutoffLabel } from "@/lib/format";
 import { Chip } from "@/components/Chip";
 import ChatPanel from "@/components/ChatPanel";
+import ResetDemo from "@/components/ResetDemo";
 
 export const dynamic = "force-dynamic";
 
@@ -160,6 +161,13 @@ export default async function Landing() {
           <Link href="/reconciliation/controls">See all controls</Link>
         </div>
       </Section>
+      <section className="card" style={{ padding: 20, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ flex: "1 1 360px" }}>
+          <div className="lbl">Demo</div>
+          <div className="muted" style={{ marginTop: 4, fontSize: 13 }}>Clears finding decisions and their history, accounting treatment overrides and entry approvals, so the app returns to its starting state. Source data and run history are untouched.</div>
+        </div>
+        <ResetDemo />
+      </section>
     </div>
   );
 }
