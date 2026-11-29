@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-const items = [["/", "Close overview"], ["/reconciliation", "Reconciliation"], ["/journal", "Journal entries"], ["/invoices", "Invoices"]] as const;
+const items = [["/", "Close overview"], ["/reconciliation", "Reconciliation"], ["/journal", "Journal entries"], ["/invoices", "Invoices"], ["/rerun", "Rerun & scenario"]] as const;
 export default function Nav() {
   const p = usePathname();
   const active = (href: string) => (href === "/" ? p === "/" || p.startsWith("/findings") : p.startsWith(href));
