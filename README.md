@@ -1,2 +1,110 @@
-# Billing-Crazy
-Billing Crazy is at the best internal app for Numeric competition
+# Billing Review: RelayCloud October 2026 close
+
+Submission for Numeric's Finance Engineer Cup II, "Billing Battle", Round 1. The app reconciles what RelayCloud should have billed for October 2026
+service against what it billed, explains every difference, proposes billing corrections and October adjusting entries, and keeps every number traceable to a source row or contract page.
+
+- **Live app:** https://billingcrazy.vercel.app (no sign-in; competition build)
+- **Repo:** https://github.com/emansimp/Billing-Crazy
+- The footer of every page shows the deployed commit and the last run time.
+
+## Rules the build follows
+1. **SQL computes every number.** Views and functions in Postgres produce all figures. The front end only formats them. The AI layer never calculates; it phrases SQL-produced figures and cites row or document IDs.
+2. **No invented figures.** Every number traces to a source row (invoice line, usage record, GL line) or a contract page.
+3. **Platform and usage stay separate. Under-billing and over-billing stay separate.** They are never netted against each other.
+4. **A billing correction is not an automatic revenue adjustment.** Corrections (credit notes, supplemental invoices) and October accounting entries are separate proposals, each with its own approval.
+5. **Unverified usage is isolated.** Workspace `pa_676b6b455e0887` (49,762 October runs) has no verified owner and is never assigned by elimination.
+6. Out of scope: tax, FX, collections, processing fees, breakage.
+
+## Results (October 2026, 30 customers)
+| | Expected | Billed | Under-billed | Over-billed |
+|---|---|---|---|---|
+| Platform subscription (day-based allocation) | $93,060.17 | $92,534.14 | $526.03 | $0.00 |
+| Workflow-run usage | $77,944.60 | $74,731.90 | $6,309.50 | $3,096.80 |
+
+- 15 findings (F-01 to F-15): 6 Error, 3 Needs info, 6 Valid explanation, with 6 proposed billing corrections.
+- Proposed October entries: 4 posting entries plus one selector line (Zephyr concession, default no entry). Debits equal credits at **$10,358.36**. Net October revenue effect **+$3,638.73** (usage +$3,112.70, platform +$526.03).
+- 19 controls: 18 pass, 1 open (usage mapped to a verified customer, because of the unassigned workspace).
+- Nothing is approved. The Controller approves each entry and each billing correction; the export is gated on approval.
+
+## How it is built
+```
+contest CSVs/PDFs --scripts/load_raw.py--> raw.*  (typed, with load batch + source file)
+raw.* + ref.* (approved contract terms, parameters, treatments, approvals)
+   --> stg.* (dedupe, attribution)  --> calc.* (expected vs billed, findings, adjustments, journal lines)
+   --> public.ui_* (the only objects the browser can read)  --> Next.js app on Vercel
+```
+| Schema | Purpose |
+|---|---|
+| `raw` | Source files exactly as supplied, plus load provenance and the START_HERE manifest check |
+| `ref` | Approved contract term versions, close parameters, chart-of-accounts mapping, finding labels, treatments, approvals, scenario inputs |
+| `stg` | Usage dedupe (one repeated `record_id` kept once) and attribution to verified customers only |
+| `calc` | Expected platform and usage billing, billed amounts, findings matrix, corrections, adjustments, journal lines, controls |
+| `ops` | Run records, finding decisions and their log |
+| `public.ui_*` | Browser-readable snapshots and live views. Writes go only through server routes calling `SECURITY DEFINER` functions that only the service role can execute |
+
+## Setup
+Requirements: a Supabase project, Node 20+, Python 3.10+, and (for the optional PDF check) macOS with Xcode command line tools.
+
+1. **Database.** Apply `supabase/migrations/0001` to `0033` in order (`python3 scripts/apply_sql.py <file>` with `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` set, or paste into the Supabase SQL editor).
+2. **Load the contest files:** `python3 scripts/load_raw.py "<contestant folder>"`. It loads every CSV, records per-file row counts and exits 0 only if every START_HERE manifest check passes.
+3. **Chart of accounts:** `python3 scripts/load_chart_of_accounts.py` (reads `semantic/chart_of_accounts.v1.yaml`).
+4. **First run:** `select ops.record_run('local');` in the SQL editor (about 25 seconds), or use the Run button in the app.
+5. **App:** `cd app && npm install && npm run dev`. Environment variables (see `app/.env.example`):
+   - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: read-only access to the `ui_*` views.
+   - `SUPABASE_SERVICE_ROLE_KEY` (server only): needed for saving decisions, treatments, approvals, scenario inputs and runs.
+   - `ANTHROPIC_API_KEY` (server only, optional): switches the AI layer from the template provider to Claude Sonnet 5.5. No code change.
+6. **Deploy:** import the repo in Vercel with Root Directory `app` and set the same variables.
+
+## Run and rerun
+- **Run reconciliation** (Journal entries and Rerun & scenario pages) recomputes every snapshot from the loaded data and records a run: timestamp, commit, input row counts, output totals, a findings snapshot and any scenario inputs applied.
+- **Rerun & scenario page** shows the diff of the latest run against the previous one: totals that moved and findings added, removed or changed.
+- **Demo scenario:** Product Ops verifies workspace `pa_676b6b455e0887` as Willow Passage with an evidence reference and note. Recording it changes nothing by itself; the next run applies it. In testing, run #2 moved 49,762 runs from unassigned to Willow, removed F-05 (unassigned workspace) and F-07 (Willow usage invoice), added a Willow usage under-billing of $390.48, added one posting entry and raised debits from $10,358.36 to $10,748.84. The evidence text is demo input, not from the contest files, and is labelled as such.
+- **Reset demo state** clears decisions, treatment overrides, approvals and scenario inputs, and reruns if a scenario was active.
+
+## Semantic folder map (`/semantic`)
+| Folder | Contents |
+|---|---|
+| `policies/` | Contract-term, accounting-entry and AI-guardrail policies the SQL and app cite |
+| `entities/` | Customer crosswalk, reviewed contract terms (`contract_terms_review.csv`), unassigned workspaces |
+| `findings/` | Taxonomy and the October findings and customer classification exports |
+| `playbooks/` | What to do for Error, Needs info, Valid explanation, and next-month controls |
+| `metrics/` | Metric definitions |
+| `prompts/` | AI prompt templates with required context fields |
+| `golden/` | 380 SQL tests with expected values computed independently from the source files |
+| `chart_of_accounts.v1.yaml` | Accounts used by the proposed entries (4090 and 6900 are **placeholders**, flagged everywhere) |
+
+## Tests
+- `python3 -I scripts/run_golden.py` runs every golden SQL test against the database (380 pass).
+- `cd app && npm test` runs the AI guardrail tests, including the test that fails on a wrong number.
+- `python3 -I scripts/verify_contract_terms.py "<contestant folder>/contracts"` re-checks the reviewed contract terms against the contract PDFs (217 of 217 found). PDF text comes from `scripts/pdf2txt.swift` (PDFKit).
+
+## AI layer
+Three features, server routes only: explain a finding, draft a billing correction request or a Controller note, and ask the reconciliation (limited to the app's views). With no key the buttons show "AI not configured" and render deterministic template text. With `ANTHROPIC_API_KEY` set, Claude Sonnet 5.5 phrases the same context. Every output, including template text, passes a guardrail: each dollar amount and run count must exist in the SQL context, each `[ID]` citation must be a context ID, and each paragraph must cite. A failure blocks the text, shows the reasons, and shows the template text instead. See `semantic/policies/ai_guardrail.md`.
+
+## Assumptions and open items
+The app lists these on **Reconciliation, Assumptions and open items**. Main ones:
+- Platform expected for the Close overview uses day-based allocation. Usage is shown net of approved credit.
+- Proposed billing issue date for corrections is **2026-11-12** (a parameter; owner to confirm).
+- Meridian's $526.03 platform catch-up is treated as required. Its journal treatment (default accrual) needs owner confirmation.
+- Zephyr's concession: default is no entry; the treatment selector offers contra revenue, accrual or write-off with a double-count warning.
+- The Controller has not approved any entry or correction.
+- Workspace `pa_676b6b455e0887` has no verified owner and no Product Ops evidence in the files.
+- Chart-of-accounts 4090 and 6900 are placeholders pending the owner's account mapping.
+
+## Known limits
+- October 2026 only. Month handling is limited in four places: `calc.months` lists September and October, the invoice schedule window is fixed, `ref.close_params` is a single row, and opening balances come from one file.
+- Browser CSV upload is not built (the button is disabled). Files load through `scripts/load_raw.py`.
+- No sign-in. Decisions, approvals and scenario inputs go through server routes with a service key; the deciding name is optional free text. A production system needs real identity and roles.
+- Citation checks in the AI guardrail verify that an ID exists in the context, not that it is the best support for the sentence.
+- The duplicate-record check and a customer header date still read the loaded mapping file directly, so a workspace verification does not change them.
+
+## Roadmap
+1. Month-agnostic engine: replace the single-row close parameters with a period table, extend `calc.months` and the invoice window, load opening balances per month.
+2. Upload and validate files in the browser, with the same manifest checks as `load_raw.py`.
+3. Sign-in, roles (Billing, Product Ops, Controller) and an audit trail tied to people.
+4. Posting the approved export to NetSuite and writing correction requests to the billing system.
+5. AI contract-term extraction with owner review, feeding `ref.contract_term_versions`.
+6. Multi-month trend and forecast views, using clearly labelled synthetic data if real history is unavailable.
+
+## Repo layout
+`app/` Next.js app · `supabase/migrations/` schema, views and functions · `scripts/` load, export, test and PDF tools · `semantic/` business meaning and tests · `exports/` draft NetSuite journal CSV (not sent anywhere)
