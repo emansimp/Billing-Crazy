@@ -101,3 +101,8 @@ test("no database connection: the answer still returns, capped at 60 and marked 
   try { const v = await verifyAnswer({ question: "explain F-01", text: CEDAR_TEXT, provider: "template", scopeHint: ["Cedar Harbor Labs"], ui: uiOk }); assert.equal(v.dbConnected, false); assert.equal(v.score, 60); assert.equal(v.band, "Low"); }
   finally { if (saved) process.env.AI_DB_URL = saved; }
 });
+
+test("a bare figure without a $ sign is cross-referenced too, and blocks when it is not in the database", async () => {
+  const v = await verifyAnswer({ question: "Cedar?", text: "Cedar Harbor Labs was billed 11388.00 and should have been billed 8291.99 for October usage. [F-01]", provider: "anthropic", scopeHint: ["Cedar Harbor Labs"], ui: uiOk });
+  assert.equal(v.blocked, true); assert.ok(v.checks.find((c) => c.id === "amounts")!.compared!.some((c) => !c.ok && c.stated === "$8291.99"));
+});

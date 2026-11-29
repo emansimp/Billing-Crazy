@@ -1,5 +1,5 @@
 import { aiDbConfigured, aiQuery } from "./aidb";
-import { canonicalAmount, extractCitations, extractDollarAmounts, extractIds, extractRunCounts } from "./ids";
+import { canonicalAmount, extractBareDecimals, extractCitations, extractDollarAmounts, extractIds, extractRunCounts } from "./ids";
 import { scoreAnswer, type Applied, type Band, type Facts } from "./confidence";
 import { listCustomers, lookupIds, get_all_contract_terms, get_all_recon, get_usage_by_customer, get_contract_terms, get_customer_recon, get_findings, get_gl_entries, get_invoice_lines, get_controls, get_run_info, get_totals, get_usage_records, type Customer, type IdInfo, type ToolResult } from "./tools";
 
@@ -156,7 +156,7 @@ export async function verifyAnswer(input: VerifyInput): Promise<Verification> {
     if (global) { const f = await track(get_findings({})); findings.splice(0, findings.length, ...f.rows); facts.addRows("ai.v_findings", f.rows); }
 
     // ---- (a)+(b) stated figures vs database ----
-    const statedAmounts = [...new Set(extractDollarAmounts(input.text))]; const statedUnits = [...new Set(extractRunCounts(input.text))]; const statedDates = extractDates(input.text);
+    const statedAmounts = [...new Set([...extractDollarAmounts(input.text), ...extractBareDecimals(input.text)])];   // a figure like 4526.03 is checked even without a $ sign const statedUnits = [...new Set(extractRunCounts(input.text))]; const statedDates = extractDates(input.text);
     const cmpA: Compared[] = statedAmounts.map((a) => ({ what: "amount", stated: `$${a}`, ok: facts.amounts.has(a), db: facts.amounts.has(a) ? `$${a}` : undefined, source: facts.amounts.get(a)?.join(", ") }));
     const cmpU: Compared[] = statedUnits.map((u) => ({ what: "run count", stated: `${Number(u).toLocaleString("en-US")} runs`, ok: facts.units.has(u), db: facts.units.has(u) ? u : undefined, source: facts.units.get(u)?.join(", ") }));
     const cmpD: Compared[] = statedDates.map((d) => ({ what: "date", stated: d, ok: facts.dates.has(d), db: facts.dates.has(d) ? d : undefined, source: facts.dates.get(d)?.join(", ") }));

@@ -38,7 +38,7 @@ export default function ChatPanel({ examples = DEFAULT_EXAMPLES, height = "100%"
             {m.text}
             {m.warn && <ul style={{ color: "var(--err-fg)", margin: "6px 0 0 16px" }}>{m.warn.map((w, k) => <li key={k}>{w}</li>)}</ul>}
             {m.meta && <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>{m.meta}</div>}
-            {m.v && <ConfidencePanel v={m.v} compact />}
+            {m.v && <ConfidencePanel v={m.v} compact={m.v.band === "High"} />}
           </div>
         ))}
         {busy && <div className="muted" style={{ fontSize: 12 }}>Looking up the data…</div>}

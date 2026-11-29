@@ -37,7 +37,7 @@ export default function AiPanel({ displayId, baseText }: { displayId: string; ba
       </div>
       <div style={{ marginTop: 10, padding: 14, borderRadius: 8, background: "var(--surface-2)", border: "1px dashed var(--border-strong)" }}>{baseText}</div>
       {baseLoading && <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Cross-referencing with the database…</div>}
-      {base && <ConfidencePanel v={base.v} compact />}
+      {base && <ConfidencePanel v={base.v} compact={base.v.band === "High"} />}
       <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         {btn("Rewrite with AI", "/api/ai/explain", { finding: displayId })}
         {btn("Draft request to Billing", "/api/ai/memo", { finding: displayId, kind: "billing" }, !draftAllowed, draftAllowed ? undefined : baseLoading ? "Checking confidence…" : "Confidence is Low: verify before drafting a correction request")}
