@@ -96,7 +96,7 @@ line_types:
     applies_to: A signed platform amendment raises October recognition. Example, Meridian Process Systems. The November under-billing is a billing follow-up with no October entry.
     options:
       - id: contract_asset
-        label: Contract asset (policy)
+        label: Contract asset
         debit: "2200"
         credit: "4000"
         period: oct
