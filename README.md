@@ -56,7 +56,7 @@ Requirements: a Supabase project, Node 20+, Python 3.10+, and (for the optional 
 6. **Deploy:** import the repo in Vercel with Root Directory `app` and set the same variables.
 
 ## Run and rerun
-- **Run reconciliation** (Journal entries page) recomputes every snapshot from the loaded data and records a run: timestamp, commit, input row counts, output totals, a findings snapshot and any scenario inputs applied.
+- **Run reconciliation** (Journal entries page) recomputes every snapshot from the loaded data and records a run: timestamp, commit, input row counts, output totals, and a findings snapshot.
 - Each run is listed in the run history on the Journal entries page (timestamp, commit, input row counts, output totals).
 - **Reset demo state** clears decisions, treatment overrides and approvals. Source data and run history are untouched.
 
