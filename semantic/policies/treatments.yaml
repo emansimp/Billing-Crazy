@@ -1,0 +1,170 @@
+# Accounting treatment options for the proposed October 2026 adjusting entries.
+# SINGLE SOURCE OF TRUTH: scripts/load_treatments.py loads this file into ref.treatment_options / ref.treatment_line_types, and the Journal entries
+# screen, the pre-export checks and the NetSuite CSV all read those tables. Do not edit the tables by hand.
+#
+# Fields per option
+#   id          stable option id (stored with an override)
+#   label       what the dropdown shows
+#   debit       account number debited, or "none" for no entry
+#   credit      account number credited, or "none" for no entry
+#   period      oct = October 2026 entry (dated 2026-10-31) | nov = separate November entry (dated in November) | none = no entry
+#   use_when    shown under the selected option
+#   requires    inputs the user must supply on an override, beyond the always-required reason: approval_ref, amount (list, may be empty)
+#   is_default  exactly one per line type; each line starts on its default
+# Optional fields
+#   warn_when_reflected: true   adds a double-count warning when the October accrual already equals the expected net (approved concession)
+#   companion_debit / companion_credit / companion_label   a fixed second line posted with the option (platform contract-asset reclass)
+#
+# Write-off (6900) is a credit-loss concept (ASC 326), not a fix for billing errors or concessions, so no line type offers it.
+# Placeholder accounts (not in the supplied chart): 2250, 4090, 6900. See chart_of_accounts.v1.yaml.
+version: 1
+line_types:
+  - id: usage_over_accrual
+    label: Usage over-accrual
+    applies_to: October usage accrual is higher than the contract-supported amount (amount = posted accrual minus expected). Example, Cedar Harbor Labs.
+    options:
+      - id: correct_accrual
+        label: Correct the accrual in October
+        debit: "4010"
+        credit: "1150"
+        period: oct
+        use_when: October is open. The accrual was an error, so it is corrected in October. If booked in October, the November credit note must be Dr 1150 / Cr 1100 and must not hit revenue again.
+        requires: []
+        is_default: true
+      - id: out_of_period
+        label: Book in November (out of period)
+        debit: "4010"
+        credit: "1100"
+        period: nov
+        use_when: October is closed and the amount is immaterial. The credit note is the entry, dated in November.
+        requires: []
+        is_default: false
+      - id: refund_liability
+        label: Record a refund liability
+        debit: "4010"
+        credit: "2250"
+        period: oct
+        use_when: The customer already paid the excess, so the amount is owed back.
+        requires: []
+        is_default: false
+  - id: usage_missed_accrual
+    label: Usage missed accrual
+    applies_to: Verified October usage earned revenue that is missing from the October accrual. Examples, Juniper Signal Works and Yarrow Ridge.
+    options:
+      - id: accrue_oct
+        label: Accrue in October
+        debit: "1150"
+        credit: "4010"
+        period: oct
+        use_when: Usage was delivered in October and October is open. Missed revenue can only be accrued.
+        requires: []
+        is_default: true
+      - id: accrue_net_of_waiver
+        label: Accrue net of an approved waiver
+        debit: "1150"
+        credit: "4010"
+        period: oct
+        use_when: Part of the usage will not be billed. Accrue the reduced amount; the waiver needs an approval reference.
+        requires: [amount, approval_ref]
+        is_default: false
+      - id: record_when_billed
+        label: Record when billed (out of period)
+        debit: "1100"
+        credit: "4010"
+        period: nov
+        use_when: October is closed and the amount is immaterial. Flagged out-of-period and dated in November.
+        requires: []
+        is_default: false
+      - id: waive_no_entry
+        label: Waive, no entry
+        debit: none
+        credit: none
+        period: none
+        use_when: The business decides not to bill. Needs an approval reference. Never contra revenue here, because the revenue was never recorded.
+        requires: [approval_ref]
+        is_default: false
+      - id: hold_no_accrual
+        label: Hold, no accrual
+        debit: none
+        credit: none
+        period: none
+        use_when: Usage is disputed or unverified. No entry; this creates or keeps an open item.
+        requires: []
+        is_default: false
+  - id: platform_modification_increment
+    label: Platform modification increment
+    applies_to: A signed platform amendment raises October recognition. Example, Meridian Process Systems. The November under-billing is a billing follow-up with no October entry.
+    options:
+      - id: contract_asset
+        label: Contract asset (policy)
+        debit: "2200"
+        credit: "4000"
+        period: oct
+        use_when: The amendment was approved by Oct 31. Posts the true-up plus the fixed reclass Dr 1160 / Cr 2200 for the incremental net debit only.
+        requires: []
+        is_default: true
+        companion_debit: "1160"
+        companion_credit: "2200"
+        companion_label: Contract asset reclass (incremental change only)
+      - id: unbilled_receivable
+        label: Unbilled receivable
+        debit: "1150"
+        credit: "4000"
+        period: oct
+        use_when: The right to payment depends only on invoicing.
+        requires: []
+        is_default: false
+      - id: recognize_on_approval
+        label: Recognize on approval (November)
+        debit: "1100"
+        credit: "4000"
+        period: nov
+        use_when: The amendment was signed after Oct 31, so revenue is recognized in November.
+        requires: []
+        is_default: false
+      - id: hold_no_entry
+        label: Hold, no entry
+        debit: none
+        credit: none
+        period: none
+        use_when: The amendment is unapproved or its terms are unclear. No entry; this creates or keeps an open item.
+        requires: []
+        is_default: false
+  - id: concession_approved
+    label: Concession
+    applies_to: A customer concession. Approved and already in the accrual, example Zephyr Grove. A concession with no approval reference (Willow Passage) offers only no entry and cannot generate an entry.
+    options:
+      - id: no_entry
+        label: No entry
+        debit: none
+        credit: none
+        period: none
+        use_when: The GL accrual already equals the expected net, or there is no approval. Nothing to post.
+        requires: []
+        is_default: true
+      - id: contra_presentation
+        label: Contra-revenue presentation
+        debit: "4090"
+        credit: "4010"
+        period: oct
+        use_when: Presentation only. Gross usage revenue and contra revenue move together, so net revenue is unchanged.
+        requires: []
+        is_default: false
+      - id: reduce_accrual
+        label: Reduce the accrual
+        debit: "4010"
+        credit: "1150"
+        period: oct
+        use_when: The accrual was booked gross and the concession existed at Oct 31. Show the debit in 4090 instead of 4010 if the concession is presented as contra revenue.
+        requires: []
+        is_default: false
+        warn_when_reflected: true
+      - id: november_concession
+        label: November concession (credit note)
+        debit: "4090"
+        credit: "1100"
+        period: nov
+        use_when: The decision came after Oct 31 and there is no October service issue. The credit note is the entry, dated in November.
+        requires: []
+        is_default: false
+        warn_when_reflected: true

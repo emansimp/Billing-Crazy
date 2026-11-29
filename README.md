@@ -22,7 +22,7 @@ service against what it billed, explains every difference, proposes billing corr
 | Workflow-run usage | $77,944.60 | $74,731.90 | $6,309.50 | $3,096.80 |
 
 - 15 findings (F-01 to F-15): 6 Error, 3 Needs info, 6 Valid explanation, with 5 proposed billing corrections.
-- Proposed October entries: 4 posting entries plus one selector line (Zephyr concession, default no entry). Debits equal credits at **$10,358.36**. Net October revenue effect **+$3,638.73** (usage +$3,112.70, platform +$526.03).
+- Proposed October entries: 4 posting entries plus two concession lines that post nothing by default (Zephyr approved, Willow unapproved). Debits equal credits at **$10,358.36**. Net October revenue effect **+$3,638.73** (usage +$3,112.70, platform +$526.03).
 - 19 controls: 18 pass, 1 open (usage mapped to a verified customer, because of the unassigned workspace).
 - Nothing is approved. The Controller approves each entry and each billing correction; the export is gated on approval.
 
@@ -45,9 +45,9 @@ raw.* + ref.* (approved contract terms, parameters, treatments, approvals)
 ## Setup
 Requirements: a Supabase project, Node 20+, Python 3.10+, and (for the optional PDF check) macOS with Xcode command line tools.
 
-1. **Database.** Apply `supabase/migrations/0001` to `0033` in order (`python3 scripts/apply_sql.py <file>` with `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` set, or paste into the Supabase SQL editor).
+1. **Database.** Apply `supabase/migrations/0001` to `0034` in order (`python3 scripts/apply_sql.py <file>` with `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` set, or paste into the Supabase SQL editor).
 2. **Load the contest files:** `python3 scripts/load_raw.py "<contestant folder>"`. It loads every CSV, records per-file row counts and exits 0 only if every START_HERE manifest check passes.
-3. **Chart of accounts:** `python3 scripts/load_chart_of_accounts.py` (reads `semantic/chart_of_accounts.v1.yaml`).
+3. **Chart of accounts and treatments:** `python3 scripts/load_chart_of_accounts.py` (reads `semantic/chart_of_accounts.v1.yaml`) and `python3 scripts/load_treatments.py` (reads `semantic/policies/treatments.yaml`).
 4. **First run:** `select ops.record_run('local');` in the SQL editor (about 25 seconds), or use the Run button in the app.
 5. **App:** `cd app && npm install && npm run dev`. Environment variables (see `app/.env.example`):
    - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: read-only access to the `ui_*` views.
@@ -63,17 +63,18 @@ Requirements: a Supabase project, Node 20+, Python 3.10+, and (for the optional 
 ## Semantic folder map (`/semantic`)
 | Folder | Contents |
 |---|---|
-| `policies/` | Contract-term, accounting-entry and AI-guardrail policies the SQL and app cite |
+| `policies/` | Contract-term, accounting-entry and AI-guardrail policies the SQL and app cite, and `treatments.yaml` (accounting treatment options per line type) |
 | `entities/` | Customer crosswalk, reviewed contract terms (`contract_terms_review.csv`), unassigned workspaces |
 | `findings/` | Taxonomy and the October findings and customer classification exports |
 | `playbooks/` | What to do for Error, Needs info, Valid explanation, and next-month controls |
 | `metrics/` | Metric definitions |
 | `prompts/` | AI prompt templates with required context fields |
-| `golden/` | 380 SQL tests with expected values computed independently from the source files |
-| `chart_of_accounts.v1.yaml` | Accounts used by the proposed entries (4090 and 6900 are **placeholders**, flagged everywhere) |
+| `golden/` | 394 SQL tests with expected values computed independently from the source files |
+| `chart_of_accounts.v1.yaml` | Accounts used by the proposed entries (2250, 4090 and 6900 are **placeholders**, flagged everywhere) |
 
 ## Tests
-- `python3 -I scripts/run_golden.py` runs every golden SQL test against the database (380 pass).
+- `python3 -I scripts/run_golden.py` runs every golden SQL test against the database (394 pass).
+- `python3 scripts/test_treatment_scenarios.py` applies every treatment option to every journal line inside a rolled-back transaction and checks balance, accounts, periods, required inputs and Cedar's 1150 netting to zero (159 checks).
 - `cd app && npm test` runs the AI guardrail tests, including the test that fails on a wrong number.
 - `python3 -I scripts/verify_contract_terms.py "<contestant folder>/contracts"` re-checks the reviewed contract terms against the contract PDFs (217 of 217 found). PDF text comes from `scripts/pdf2txt.swift` (PDFKit).
 
@@ -85,16 +86,17 @@ The app lists these on **Reconciliation, Assumptions and open items**. Main ones
 - Platform expected for the Close overview uses day-based allocation. Usage is shown net of approved credit.
 - Proposed billing issue date for corrections is **2026-11-12** (a parameter; owner to confirm).
 - Meridian's $526.03 platform catch-up is treated as required. Its journal treatment (default accrual) needs owner confirmation.
-- Zephyr's concession: default is no entry; the treatment selector offers contra revenue, accrual or write-off with a double-count warning.
+- Zephyr's concession: default is no entry. The other options (contra presentation, reduce the accrual, November credit note) are overrides; the last two carry a double-count warning. Willow's unapproved $250 request offers only no entry.
+- Each journal line offers only the treatment options valid for its type (Cedar over-accrual, Juniper/Yarrow missed accrual, Meridian platform increment, concessions), defined in `semantic/policies/treatments.yaml`. Options that post in November become a separate November entry. Write-off is not offered.
 - The Controller has not approved any entry or correction.
 - Workspace `pa_676b6b455e0887` has no verified owner and no Product Ops evidence in the files.
-- Chart-of-accounts 4090 and 6900 are placeholders pending the owner's account mapping.
+- Chart-of-accounts 2250 (refund liability), 4090 (contra revenue) and 6900 (write-off) are placeholders pending the owner's account mapping; no default entry uses them.
 
 ## Known limits
 - October 2026 only. Month handling is limited in four places: `calc.months` lists September and October, the invoice schedule window is fixed, `ref.close_params` is a single row, and opening balances come from one file.
 - Browser CSV upload is not built (the button is disabled). Files load through `scripts/load_raw.py`.
 - No sign-in. Decisions and approvals go through server routes with a service key; the deciding name is optional free text. A production system needs real identity and roles.
-- Migrations 0001 to 0033 were applied in order to the live project; a from-scratch apply on an empty database has not been run.
+- Migrations 0001 to 0034 were applied in order to the live project; a from-scratch apply on an empty database has not been run.
 - Citation checks in the AI guardrail verify that an ID exists in the context, not that it is the best support for the sentence.
 - The duplicate-record check and a customer header date still read the loaded mapping file directly, so a workspace verification does not change them.
 

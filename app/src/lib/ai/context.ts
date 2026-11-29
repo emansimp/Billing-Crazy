@@ -90,7 +90,7 @@ export async function buildChatContext(question: string): Promise<AiContext> {
   }
   if (/journal|entry|entries|net revenue|accrual|reclass/.test(q) && !/F-?\d/i.test(question)) {
     const s: any = await one("ui_je_summary"); data.journal = s;
-    lines.push(`${s.entries} proposed entries, debits ${money(s.debits)} equal credits ${money(s.credits)}. Net effect on October revenue ${money(s.net_revenue_effect, { sign: true })} (usage ${money(s.usage_effect, { sign: true })}, platform ${money(s.platform_effect, { sign: true })}). ${s.approved_entries} approved. [BR-OCT26-JE01]`);
+    lines.push(`${s.oct_entries} proposed October entries, debits ${money(s.debits)} equal credits ${money(s.credits)}${Number(s.nov_entries) > 0 ? `; ${s.nov_entries} separate November entries are excluded from that total` : ""}. Net effect on October revenue ${money(s.net_revenue_effect, { sign: true })} (usage ${money(s.usage_effect, { sign: true })}, platform ${money(s.platform_effect, { sign: true })}). ${s.approved_entries} approved. [BR-OCT26-JE01]`);
   }
   if (/unassigned|workspace|unverified|pa_676/.test(q)) {
     const w: any = await one("ui_unassigned_workspace"); data.workspace = w;

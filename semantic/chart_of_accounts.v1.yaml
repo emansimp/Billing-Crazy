@@ -38,13 +38,18 @@ accounts:
     type: revenue
     placeholder: false
     use: Cr on usage accrual in the service month.
+  - number: "2250"
+    name: Refund liability
+    type: liability
+    placeholder: true       # PLACEHOLDER - not in the supplied chart of accounts; map to a real NetSuite account before import
+    use: Dr 4010 / Cr 2250 when the customer already paid an over-billed amount (usage_over_accrual, option refund_liability).
   - number: "4090"
     name: Contra revenue
     type: contra_revenue
-    placeholder: true       # PLACEHOLDER - not used by the supplied policy; no postings may reference it
-    use: Reserved. Approved concessions are handled through the usage accrual and credit notes, not this account.
+    placeholder: true       # PLACEHOLDER - not in the supplied chart of accounts; map to a real NetSuite account before import
+    use: Concession options only (contra_presentation Dr 4090 / Cr 4010; november_concession Dr 4090 / Cr 1100). No default entry uses it.
   - number: "6900"
     name: Bad debt / write-off
     type: expense
-    placeholder: true       # PLACEHOLDER - collections and write-offs are out of scope
-    use: Reserved. Out of scope (collections).
+    placeholder: true       # PLACEHOLDER - kept in the chart but no treatment option uses it
+    use: Reserved. Write-off is a credit-loss concept (ASC 326), not a fix for billing errors or concessions, so no line type offers it.

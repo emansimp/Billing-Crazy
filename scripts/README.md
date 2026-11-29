@@ -1,2 +1,4 @@
 # /scripts
 Operational scripts. `load_raw.py` ingests every contest CSV into the `raw` schema, records per-file row counts in `raw.load_files`, and compares them to the START_HERE manifest (`raw.source_manifest`). Usage: `python3 scripts/load_raw.py <contestant-folder>`; reads `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` from the environment.
+
+Other scripts: `apply_sql.py` (apply a migration), `load_chart_of_accounts.py` and `load_treatments.py` (load `semantic/chart_of_accounts.v1.yaml` and `semantic/policies/treatments.yaml`; `load_treatments.py --check` compares the database with the file), `run_golden.py` (SQL tests), `test_treatment_scenarios.py` (every treatment option end to end, rolled back), `export_journal_csv.py` (draft NetSuite CSV), `verify_contract_terms.py` and `pdf2txt.swift` (contract PDF check).

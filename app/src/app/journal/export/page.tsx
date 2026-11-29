@@ -19,7 +19,7 @@ export default async function ExportPreview() {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 16, justifyContent: "space-between", alignItems: "flex-end", marginTop: 8 }}>
           <div>
             <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>NetSuite journal export</h1>
-            <div className="muted" style={{ marginTop: 4 }}>{ids.size} entries, {lines.length} lines, posting period {lines[0]?.posting_period}. File only, nothing is sent to NetSuite.</div>
+            <div className="muted" style={{ marginTop: 4 }}>{ids.size} entries, {lines.length} lines, posting period{[...new Set(lines.map((l: any) => l.posting_period))].length > 1 ? "s" : ""} {[...new Set(lines.map((l: any) => l.posting_period))].join(" and ")}{Number(sum?.nov_entries) > 0 ? ` (${sum.nov_entries} separate November entr${Number(sum.nov_entries) === 1 ? "y" : "ies"}, not in the October total)` : ""}. File only, nothing is sent to NetSuite.</div>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <Chip tone={approved ? "ok" : "info"}>{approved ? "Approved" : "Unlocks after Controller approval"}</Chip>
@@ -61,7 +61,8 @@ export default async function ExportPreview() {
               {lines.map((l: any, i: number) => (
                 <tr key={i}><td>{l.external_id}</td><td>{l.date}</td><td>{l.posting_period}</td><td>{l.account_label} {l.account_is_placeholder && <span className="chip c-info">PLACEHOLDER</span>}</td><td className="num">{money(l.debit)}</td><td className="num">{money(l.credit)}</td><td style={{ maxWidth: 380 }}>{l.memo}</td><td>{l.name}</td></tr>
               ))}
-              <tr style={{ background: "var(--surface-2)", fontWeight: 600 }}><td colSpan={4}>Totals (shown for review, not written to the file)</td><td className="num">{money(sum?.debits)}</td><td className="num">{money(sum?.credits)}</td><td colSpan={2}></td></tr>
+              <tr style={{ background: "var(--surface-2)", fontWeight: 600 }}><td colSpan={4}>October entries total (shown for review, not written to the file)</td><td className="num">{money(sum?.debits)}</td><td className="num">{money(sum?.credits)}</td><td colSpan={2}></td></tr>
+              {Number(sum?.nov_entries) > 0 && <tr style={{ background: "var(--surface-2)", fontWeight: 600 }}><td colSpan={4}>November entries total (separate)</td><td className="num">{money(sum?.nov_debits)}</td><td className="num">{money(sum?.nov_credits)}</td><td colSpan={2}></td></tr>}
             </tbody>
           </table></div>
           <div className="muted" style={{ padding: "10px 20px", fontSize: 12 }}>The totals row is shown for review and is not written to the file. A total row in an import file would be read as another journal line. Lines carry either a debit or a credit, never a zero in the other column.</div>
