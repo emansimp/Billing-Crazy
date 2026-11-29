@@ -5,7 +5,7 @@ service against what it billed, explains every difference, proposes billing corr
 
 - **Live app:** https://billingcrazy.vercel.app (no sign-in; competition build). The home page answers the three review questions and has an AI chat; the Close overview, Reconciliation, Journal entries and Invoices pages sit behind it.
 - **Repo:** https://github.com/emansimp/Billing-Crazy
-- The footer of every page shows the deployed commit and the last run time.
+- The footer of every page reads "Numeric Billing Challenge". The last run time and engine commit are listed in the run history on the Journal entries page.
 
 ## Rules the build follows
 1. **SQL computes every number.** Views and functions in Postgres produce all figures. The front end only formats them. The AI layer never calculates; it phrases SQL-produced figures and cites row or document IDs.
