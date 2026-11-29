@@ -58,7 +58,7 @@ export async function get_customer_recon(p: { customer_id: string }): Promise<To
 export async function get_findings(p: { customer_id?: string }): Promise<ToolResult> {
   let id: string | null = null;
   if (p.customer_id) { const c = await resolveCustomer(p.customer_id); if (!c) return unknownCustomer("get_findings", p); id = c.salesforce_account_id; }
-  return run("get_findings", { customer_id: id }, `select finding_id, display_id, check_code, salesforce_account_id, customer, stream, class, direction, amount, contract_citation, detail from ai.v_findings where ($1::text is null or salesforce_account_id = $1) order by display_id nulls last, finding_id ${LIMIT}`, [id],
+  return run("get_findings", { customer_id: id }, `select finding_id, display_id, check_code, salesforce_account_id, customer, stream, class, direction, amount, contract_citation, detail, recommended_action from ai.v_findings where ($1::text is null or salesforce_account_id = $1) order by display_id nulls last, finding_id ${LIMIT}`, [id],
     (rows) => uniq(rows.flatMap((r) => [r.display_id, r.finding_id])));
 }
 export async function get_usage_records(p: { customer_id: string; period?: string }): Promise<ToolResult> {

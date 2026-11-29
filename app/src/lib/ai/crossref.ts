@@ -1,5 +1,5 @@
 import { aiDbConfigured, aiQuery } from "./aidb";
-import { canonicalAmount, extractBareDecimals, extractCitations, extractDollarAmounts, extractIds, extractRunCounts } from "./ids";
+import { canonicalAmount, extractCitations, extractDollarAmounts, extractIds, extractRunCounts } from "./ids";
 import { scoreAnswer, type Applied, type Band, type Facts } from "./confidence";
 import { listCustomers, lookupIds, get_all_contract_terms, get_all_recon, get_usage_by_customer, get_contract_terms, get_customer_recon, get_findings, get_gl_entries, get_invoice_lines, get_controls, get_run_info, get_totals, get_usage_records, type Customer, type IdInfo, type ToolResult } from "./tools";
 
@@ -70,13 +70,25 @@ export class FactSet {
     for (const r of rows) for (const [k, v] of Object.entries(r)) {
       if (v == null) continue; const src = `${view}.${k}`;
       if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) { this.add(this.dates, v.slice(0, 10), src); continue; }
-      if (!isNum(v)) { for (const d of extractDates(String(v))) this.add(this.dates, d, src); continue; }
+      if (!isNum(v)) {   // text columns written by SQL (finding detail, evidence, memo): the dates and amounts they state are database facts too
+        for (const d of extractDates(String(v))) this.add(this.dates, d, src);
+        for (const a of [...extractDollarAmounts(String(v)), ...bareAmounts(String(v))]) this.add(this.amounts, a, `${src} (text)`);
+        continue;
+      }
       const raw = String(v);
       if (UNIT_FIELD.test(k)) { const i = raw.split(".")[0].replace("-", ""); this.add(this.units, i, src); if (/^\d{4}$/.test(i)) continue; }
       if (AMOUNT_FIELD.test(k) && !UNIT_FIELD.test(k)) { const c = canonicalAmount(raw); if (c) this.add(this.amounts, c, src); }
     }
   }
   addDate(d: string, src: string) { this.add(this.dates, d, src); }
+}
+
+/** Two-to-four-decimal figures written without a $ sign (for example 4526.03). Dollar amounts, IDs and dates are removed first, and a number never starts after a comma or a digit. */
+export function bareAmounts(text: string): string[] {
+  const rest = text.replace(/[−\-]?\$\s?\d[\d,]*(?:\.\d+)?/g, " ").replace(/\b(?:\d{4}-\d{2}-\d{2}|[A-Za-z]+_[0-9a-f]{6,}|[A-Z]{1,3}-[\d-]+[A-Z]?)\b/g, " ");
+  const out: string[] = [];
+  for (const m of rest.matchAll(/(?<![\d.,$])(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2,4})(?![\d.])/g)) { const c = canonicalAmount(`${m[1]}.${m[2]}`); if (c) out.push(c); }
+  return out;
 }
 
 const WORDS_NOT_CLAIMS = /^(to|from|subject|cc|dear|hi|hello|thanks|regards)\b/i;
@@ -153,10 +165,11 @@ export async function verifyAnswer(input: VerifyInput): Promise<Verification> {
     }
     if (unassigned) { const u = await track(get_usage_records({ customer_id: "unassigned", period: String(run.period_start ?? "2026-10").slice(0, 7) })); facts.addRows("ai.v_usage_unassigned", u.rows); facts.addRows("ai.v_usage_unassigned (summary)", u.summary ? [u.summary] : []); }
     if (global || /\bcontrols?\b/i.test(hay)) { const c = await track(get_controls()); facts.addRows("ai.v_controls", c.rows); }
-    if (global) { const f = await track(get_findings({})); findings.splice(0, findings.length, ...f.rows); facts.addRows("ai.v_findings", f.rows); }
+    if (global || unassigned) { const f = await track(get_findings({})); findings.splice(0, findings.length, ...f.rows); facts.addRows("ai.v_findings", f.rows); }   // the unassigned workspace finding has no customer, so all findings are read
 
     // ---- (a)+(b) stated figures vs database ----
-    const statedAmounts = [...new Set([...extractDollarAmounts(input.text), ...extractBareDecimals(input.text)])];   // a figure like 4526.03 is checked even without a $ sign const statedUnits = [...new Set(extractRunCounts(input.text))]; const statedDates = extractDates(input.text);
+    const statedAmounts = [...new Set([...extractDollarAmounts(input.text), ...bareAmounts(input.text)])];
+    const statedUnits = [...new Set(extractRunCounts(input.text))]; const statedDates = extractDates(input.text);   // a bare figure like 4526.03 is checked as an amount even without a $ sign
     const cmpA: Compared[] = statedAmounts.map((a) => ({ what: "amount", stated: `$${a}`, ok: facts.amounts.has(a), db: facts.amounts.has(a) ? `$${a}` : undefined, source: facts.amounts.get(a)?.join(", ") }));
     const cmpU: Compared[] = statedUnits.map((u) => ({ what: "run count", stated: `${Number(u).toLocaleString("en-US")} runs`, ok: facts.units.has(u), db: facts.units.has(u) ? u : undefined, source: facts.units.get(u)?.join(", ") }));
     const cmpD: Compared[] = statedDates.map((d) => ({ what: "date", stated: d, ok: facts.dates.has(d), db: facts.dates.has(d) ? d : undefined, source: facts.dates.get(d)?.join(", ") }));

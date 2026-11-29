@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scoreAnswer, parseModelAdjustment, bandFor, type Facts } from "./confidence";
 import { CONFIDENCE } from "./confidence.generated";
-import { recomputeUsage, extractDates, splitClaims } from "./crossref";
+import { recomputeUsage, extractDates, splitClaims, bareAmounts } from "./crossref";
 import { assertSafeSelect } from "./aidb";
 
 const clean: Facts = { dbConnected: true, amountMismatches: [], unitMismatches: [], dateMismatches: [], uiDbDifferences: [], uncitedClaims: [], dependsOnContract: false, hasContractCitation: false, touchesNeedsInfoOrUnassigned: false, notLatestRun: false, recomputeDisagrees: false };
@@ -66,4 +66,10 @@ test("the AI database module refuses anything but one SELECT with a LIMIT of 500
   assert.throws(() => assertSafeSelect("select * from ai.v_findings"));
   assert.throws(() => assertSafeSelect("select * from ai.v_findings limit 5000"));
   assert.throws(() => assertSafeSelect("with x as (delete from ops.runs where true returning *) select * from x limit 5"));
+});
+
+test("bare figures: 4526.03 is found, but the tail of $11,388.00, versions, IDs and dates are not", () => {
+  assert.deepEqual(bareAmounts("should have been billed 4526.03 and was billed 4000.00"), ["4526.03", "4000.00"]);
+  assert.deepEqual(bareAmounts("billed $11,388.00 against $8,291.20 on 2026-11-12 invoice RC-261101-639373-U il_b62fbf2f78fbad"), []);
+  assert.deepEqual(bareAmounts("rate 0.4000 per run"), ["0.40"]);
 });

@@ -86,7 +86,7 @@ left join calc.v_expected_vs_billed vb on vb.salesforce_account_id = c.salesforc
 
 create or replace view ai.v_findings as
 select f.finding_id, case when l.sort_no is not null then 'F-' || lpad(l.sort_no::text, 2, '0') end as display_id, f.check_code, f.salesforce_account_id, split_part(f.customer, ',', 1) as customer,
-       f.stream, f.class, f.direction, f.amount, f.contract_citation, f.detail, f.evidence::text as evidence
+       f.stream, f.class, f.direction, f.amount, f.contract_citation, f.detail, f.evidence::text as evidence, f.recommended_action
 from calc.v_findings f left join ref.finding_labels l using (finding_id)
 where not (f.check_code = 'amendment_not_loaded' or (f.check_code = 'missing_usage_invoice' and f.class = 'error'));
 
