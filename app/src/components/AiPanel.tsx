@@ -1,24 +1,33 @@
 "use client";
 import { useEffect, useState } from "react";
+import ConfidencePanel from "./ConfidencePanel";
+import type { Verification } from "@/lib/ai/crossref";
 
-type Resp = { provider: string; configured: boolean; blocked: boolean; text: string | null; citedIds: string[]; warnings: string[]; checks: { amounts: number; quantities: number; citations: number }; fallbackText: string | null; error?: string };
-type Status = { configured: boolean; provider: string; model?: string };
+type Resp = { provider: string; configured: boolean; blocked: boolean; text: string | null; citedIds: string[]; warnings: string[]; checks: { amounts: number; quantities: number; citations: number }; fallbackText: string | null; error?: string; verification?: Verification; draftAllowed?: boolean };
+type Status = { configured: boolean; provider: string; model?: string; database?: boolean };
 
 export default function AiPanel({ displayId, baseText }: { displayId: string; baseText: string }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [out, setOut] = useState<{ label: string; r: Resp } | null>(null);
+  const [base, setBase] = useState<{ v: Verification; draftAllowed: boolean } | null>(null);
+  const [baseLoading, setBaseLoading] = useState(true);
   useEffect(() => { fetch("/api/ai/status").then((r) => r.json()).then(setStatus).catch(() => setStatus({ configured: false, provider: "template" })); }, []);
+  useEffect(() => {
+    setBaseLoading(true);
+    fetch(`/api/ai/verify?finding=${displayId}`).then((r) => r.json()).then((j) => { if (j.verification) setBase({ v: j.verification, draftAllowed: !!j.draftAllowed }); }).catch(() => undefined).finally(() => setBaseLoading(false));
+  }, [displayId]);
   const configured = !!status?.configured;
+  const draftAllowed = base ? base.draftAllowed : false;   // until the confidence is known, the billing request stays off
 
   async function call(label: string, path: string, body: unknown) {
     setBusy(label); setOut(null);
     const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const r = (await res.json()) as Resp & { error?: string };
+    const r = (await res.json()) as Resp;
     setBusy(null); setOut({ label, r });
   }
-  const btn = (label: string, path: string, body: unknown) => (
-    <button className="btn" type="button" disabled={busy !== null} onClick={() => call(label, path, body)} title={configured ? undefined : "AI not configured: shows the deterministic template text"}>{busy === label ? "Working…" : label}</button>
+  const btn = (label: string, path: string, body: unknown, disabled = false, why?: string) => (
+    <button className="btn" type="button" disabled={busy !== null || disabled} onClick={() => call(label, path, body)} title={why ?? (configured ? undefined : "AI not configured: shows the deterministic template text")}>{busy === label ? "Working…" : label}</button>
   );
   return (
     <div>
@@ -27,11 +36,14 @@ export default function AiPanel({ displayId, baseText }: { displayId: string; ba
         <span className="chip c-gray">{configured ? `AI provider: ${status?.provider}${status?.model ? ` (${status.model})` : ""}` : "Templated, AI provider not configured"}</span>
       </div>
       <div style={{ marginTop: 10, padding: 14, borderRadius: 8, background: "var(--surface-2)", border: "1px dashed var(--border-strong)" }}>{baseText}</div>
+      {baseLoading && <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Cross-referencing with the database…</div>}
+      {base && <ConfidencePanel v={base.v} compact />}
       <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         {btn("Rewrite with AI", "/api/ai/explain", { finding: displayId })}
-        {btn("Draft request to Billing", "/api/ai/memo", { finding: displayId, kind: "billing" })}
+        {btn("Draft request to Billing", "/api/ai/memo", { finding: displayId, kind: "billing" }, !draftAllowed, draftAllowed ? undefined : baseLoading ? "Checking confidence…" : "Confidence is Low: verify before drafting a correction request")}
         {btn("Draft note to Controller", "/api/ai/memo", { finding: displayId, kind: "controller" })}
         {!configured && <span className="muted" style={{ fontSize: 12 }}>AI not configured: buttons render the template text.</span>}
+        {base && !draftAllowed && <span style={{ fontSize: 12, color: "var(--err-fg)" }}>Draft request to Billing is off: Low confidence, verify before acting.</span>}
       </div>
       {out && (
         <div style={{ marginTop: 12, border: `1px solid ${out.r.blocked || out.r.error ? "var(--err-border)" : "var(--border-strong)"}`, borderRadius: 8, padding: 12, background: "var(--surface)" }} role="status">
@@ -41,13 +53,13 @@ export default function AiPanel({ displayId, baseText }: { displayId: string; ba
           {out.r.error && <div style={{ color: "var(--err-fg)", marginBottom: 6 }}>{out.r.error}</div>}
           {out.r.blocked && (
             <div style={{ background: "var(--err-bg)", color: "var(--err-fg)", padding: 10, borderRadius: 6, marginBottom: 8 }}>
-              <b>Output blocked by the amount check.</b> The AI wrote a figure or citation that is not in the calculation, so its text is withheld.
+              <b>Output blocked.</b> A figure or citation in the text is not supported by the calculation or the database, so the text is withheld.
               <ul style={{ margin: "6px 0 0 18px" }}>{out.r.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
             </div>
           )}
           {(out.r.text ?? out.r.fallbackText) && <div style={{ whiteSpace: "pre-wrap" }}>{out.r.text ?? out.r.fallbackText}</div>}
-          {!out.r.text && out.r.fallbackText && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Showing the guard-checked template text instead.</div>}
-          {out.r.text && <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Checked: {out.r.checks.amounts} amounts and {out.r.checks.quantities} run counts match the calculation; {out.r.checks.citations} citations verified{out.r.citedIds.length ? ` (${out.r.citedIds.join(", ")})` : ""}.</div>}
+          {!out.r.text && out.r.fallbackText && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Showing the checked template text instead.</div>}
+          {out.r.verification && <ConfidencePanel v={out.r.verification} />}
         </div>
       )}
     </div>

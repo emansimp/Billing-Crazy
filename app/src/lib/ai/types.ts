@@ -10,8 +10,11 @@ export type AiContext = {
   quantities: string[];
 };
 
-export type AiRequest = { promptId: string; context: AiContext; question?: string };
-export type AiResult = { text: string; citedIds: string[] };
+/** Fixed read-only tools the model may call (see tools.ts). `run` returns the tool result; the provider turns it into a tool_result message. */
+export type ToolRunner = { definitions: { name: string; description: string; input_schema: Record<string, unknown> }[]; run(name: string, input: Record<string, unknown>): Promise<{ tool: string; params: Record<string, unknown>; sql: string; rowCount: number; rows: any[]; ids: string[]; ms: number; summary?: any; error?: string }> };
+export type ToolCall = { tool: string; params: Record<string, unknown>; sql: string; rowCount: number; rows: any[]; ids: string[]; ms: number; summary?: any; error?: string };
+export type AiRequest = { promptId: string; context: AiContext; question?: string; tools?: ToolRunner };
+export type AiResult = { text: string; citedIds: string[]; toolsCalled?: ToolCall[]; toolOutput?: string };
 
 export interface AiProvider {
   readonly name: string;

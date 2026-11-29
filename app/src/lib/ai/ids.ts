@@ -2,7 +2,7 @@
 
 const ID_PATTERNS: RegExp[] = [
   /\bF-\d{2}\b/g, /\bCORR-\d{2}\b/g, /\b(?:AM-)?OF-2026-\d{3}\b/g, /\bMSG-2026-\d{3}\b/g, /\bRC-\d{6}-\d{5,6}-[PU]\b/g, /\bCN-\d{6}-\d{8}\b/g,
-  /\bJE-[0-9a-f]{10,}\b/g, /\bBR-OCT26-JE\d{2}\b/g, /\b(?:in|il|ur|pa|cus|cn)_[0-9a-f]{8,}\b/g, /\bCT-\d{6}\b/g, /\b[OA]-\d{1,2}\b/g, /\b[ABC]\d{1,2}\b(?=[ ,.:)\]"'])/g,
+  /\bJE-[0-9a-f]{10,}\b/g, /\bBR-(?:OCT|NOV)26-JE\d{2}\b/g, /\b(?:in|il|ur|pa|cus|cn)_[0-9a-f]{8,}\b/g, /\bCT-\d{6}\b/g, /\b[OA]-\d{1,2}\b/g, /\b[ABC]\d{1,2}\b(?=[ ,.:)\]"'])/g,
 ];
 
 export function extractIds(text: string): string[] {

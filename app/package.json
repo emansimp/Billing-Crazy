@@ -6,19 +6,21 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "prebuild": "node scripts/sync-prompts.mjs",
-    "pretest": "node scripts/sync-prompts.mjs",
+    "prebuild": "node scripts/sync-prompts.mjs && node scripts/sync-policies.mjs",
+    "pretest": "node scripts/sync-prompts.mjs && node scripts/sync-policies.mjs",
     "test": "tsx --test src/lib/ai/*.test.ts"
   },
   "dependencies": {
     "next": "15.5.29",
+    "pg": "8.13.1",
     "react": "19.1.10",
     "react-dom": "19.1.10"
   },
   "devDependencies": {
     "@types/node": "22.10.2",
+    "@types/pg": "8.11.10",
     "@types/react": "19.1.2",
-    "typescript": "5.7.2",
-    "tsx": "4.19.2"
+    "tsx": "^4.19.2",
+    "typescript": "5.7.2"
   }
 }
