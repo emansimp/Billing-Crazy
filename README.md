@@ -3,7 +3,7 @@
 Submission for Numeric's Finance Engineer Cup II, "Billing Battle", Round 1. The app reconciles what RelayCloud should have billed for October 2026
 service against what it billed, explains every difference, proposes billing corrections and October adjusting entries, and keeps every number traceable to a source row or contract page.
 
-- **Live app:** https://billingcrazy.vercel.app (no sign-in; competition build). The home page answers the three review questions and has an AI chat; the Close overview, Reconciliation, Journal entries and Invoices pages sit behind it.
+- **Live app:** https://billingcrazy.vercel.app (no sign-in; competition build). The home page answers the three review questions and has the Recon AI chat; the Close overview (a checklist of what is left to close October), Reconciliation, Journal entries and Invoices pages sit behind it.
 - **Repo:** https://github.com/emansimp/Billing-Crazy
 - The footer of every page reads "Numeric Billing Challenge". The last run time and engine commit are listed in the run history on the Journal entries page.
 
@@ -45,7 +45,7 @@ raw.* + ref.* (approved contract terms, parameters, treatments, approvals)
 ## Setup
 Requirements: a Supabase project, Node 20+, Python 3.10+, and (for the optional PDF check) macOS with Xcode command line tools.
 
-1. **Database.** Apply `supabase/migrations/0001` to `0035` in order (`python3 scripts/apply_sql.py <file>` with `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` set, or paste into the Supabase SQL editor).
+1. **Database.** Apply `supabase/migrations/0001` to `0036` in order (`python3 scripts/apply_sql.py <file>` with `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` set, or paste into the Supabase SQL editor).
 2. **Load the contest files:** `python3 scripts/load_raw.py "<contestant folder>"`. It loads every CSV, records per-file row counts and exits 0 only if every START_HERE manifest check passes.
 3. **Chart of accounts and treatments:** `python3 scripts/load_chart_of_accounts.py` (reads `semantic/chart_of_accounts.v1.yaml`) and `python3 scripts/load_treatments.py` (reads `semantic/policies/treatments.yaml`).
 4. **First run:** `select ops.record_run('local');` in the SQL editor (about 25 seconds), or use the Run button in the app.
@@ -70,11 +70,11 @@ Requirements: a Supabase project, Node 20+, Python 3.10+, and (for the optional 
 | `playbooks/` | What to do for Error, Needs info, Valid explanation, and next-month controls |
 | `metrics/` | Metric definitions |
 | `prompts/` | AI prompt templates with required context fields |
-| `golden/` | 420 SQL tests with expected values computed independently from the source files |
+| `golden/` | 433 SQL tests with expected values computed independently from the source files |
 | `chart_of_accounts.v1.yaml` | Accounts used by the proposed entries (2250, 4090 and 6900 are **placeholders**, flagged everywhere) |
 
 ## Tests
-- `python3 -I scripts/run_golden.py` runs every golden SQL test against the database (420 pass).
+- `python3 -I scripts/run_golden.py` runs every golden SQL test against the database (433 pass).
 - `python3 scripts/test_treatment_scenarios.py` applies every treatment option to every journal line inside a rolled-back transaction and checks balance, accounts, periods, required inputs and Cedar's 1150 netting to zero (159 checks).
 - `cd app && npm test` runs the AI guardrail tests, including the test that fails on a wrong number.
 - `python3 -I scripts/verify_contract_terms.py "<contestant folder>/contracts"` re-checks the reviewed contract terms against the contract PDFs (217 of 217 found). PDF text comes from `scripts/pdf2txt.swift` (PDFKit).
@@ -107,7 +107,7 @@ The app lists these on **Reconciliation, Assumptions and open items**. Main ones
 - October 2026 only. Month handling is limited in four places: `calc.months` lists September and October, the invoice schedule window is fixed, `ref.close_params` is a single row, and opening balances come from one file.
 - Browser CSV upload is not built (the button is disabled). Files load through `scripts/load_raw.py`.
 - No sign-in. Decisions and approvals go through server routes with a service key; the deciding name is optional free text. A production system needs real identity and roles.
-- Migrations 0001 to 0035 were applied in order to the live project; a from-scratch apply on an empty database has not been run.
+- Migrations 0001 to 0036 were applied in order to the live project; a from-scratch apply on an empty database has not been run.
 - The cross-reference checks that a cited ID exists, belongs to the customer discussed and is cited on each claim; it does not judge whether the ID is the best support for the sentence. Answers about all customers are capped at 75, because the totals include customers with Needs-info findings.
 - The AI database connection is the pooler in transaction mode; the first request after idle can take a second or two.
 - The duplicate-record check and a customer header date still read the loaded mapping file directly, so a workspace verification does not change them.
