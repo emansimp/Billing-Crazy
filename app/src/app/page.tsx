@@ -36,9 +36,9 @@ const Big = ({ label, value, tone }: { label: string; value: string; tone?: stri
 );
 
 export default async function Landing() {
-  const [header, q1, q2, q3, q3s, counts, findings, corrections, ready] = await Promise.all([
+  const [header, q1, q2, q3, q3s, counts, findings, corrections, ready, ws] = await Promise.all([
     one("ui_close_header"), view("ui_overview_q1", "select=*&order=sort_no"), one("ui_overview_q2"), view("ui_overview_q3", "select=*&order=sort_no"), one("ui_overview_q3_summary"),
-    one("ui_findings_counts"), view("ui_findings_list", "select=*&order=sort_no"), view("ui_billing_corrections", "select=*&order=ref"), one("ui_readiness"),
+    one("ui_findings_counts"), view("ui_findings_list", "select=*&order=sort_no"), view("ui_billing_corrections", "select=*&order=ref"), one("ui_readiness"), one("ui_unassigned_workspace"),
   ]);
   const total = q1.find((r: any) => r.stream === "Total");
   const newCorrections = corrections.filter((c: any) => c.status !== "Already issued");
@@ -119,7 +119,18 @@ export default async function Landing() {
         <h3 style={{ margin: "20px 0 8px", fontSize: 15, fontWeight: 600 }}>Needs more investigation</h3>
         <table className="t">
           <thead><tr><th>ID</th><th>Customer</th><th>What we found</th><th>Next step</th><th>Owner</th></tr></thead>
-          <tbody>{investigate.map((f: any) => <tr key={f.display_id}><td><Link href={`/findings/${f.display_id}`}>{f.display_id}</Link></td><td>{f.customer}</td><td>{f.what_we_found}</td><td>{f.next_step}</td><td>{f.owner}</td></tr>)}</tbody>
+          <tbody>{investigate.map((f: any) => {
+            const unowned = f.check_code === "unassigned_usage";   // plain-language wording for the unowned workspace; the figure is the SQL value
+            return (
+              <tr key={f.display_id}>
+                <td><Link href={`/findings/${f.display_id}`}>{f.display_id}</Link></td>
+                <td>{unowned ? <>A workspace we can&apos;t match to a customer<div className="muted" style={{ fontSize: 12 }}>{ws?.product_account_id}</div></> : f.customer}</td>
+                <td>{unowned ? `Someone is using the product (${Number(ws?.october_runs).toLocaleString("en-US")} runs in October), but nothing in our records says which customer it belongs to. We have not billed it to anyone.` : f.what_we_found}</td>
+                <td>{unowned ? "Ask Product Ops to confirm who owns it. Until we have proof, we leave it out of every customer's numbers rather than guess." : f.next_step}</td>
+                <td>{f.owner}</td>
+              </tr>
+            );
+          })}</tbody>
         </table>
         <div style={{ marginTop: 12, display: "flex", gap: 14, flexWrap: "wrap" }}>
           <Link href="/overview#findings">All {counts?.total} findings ({counts?.errors} errors)</Link><Link href="/journal">Journal entries</Link>
