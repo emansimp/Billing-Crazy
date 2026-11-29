@@ -10,8 +10,9 @@ import { view } from "../src/lib/db";
 const REF = process.env.SUPABASE_PROJECT_REF!, TOKEN = process.env.SUPABASE_ACCESS_TOKEN!;
 const lit = (v: unknown): string => v === null || v === undefined ? "null" : Array.isArray(v) ? `array[${v.map(lit).join(",")}]::text[]` : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
 const inline = (sql: string, params: unknown[]) => sql.replace(/\$(\d+)/g, (_m, n) => lit(params[Number(n) - 1]));
+const useMgmt = process.env.LIVE_VIA !== "pool";   // LIVE_VIA=pool tests the real AI_DB_URL connection instead
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-setAiQuery(async (sql, params) => {
+if (useMgmt) setAiQuery(async (sql, params) => {
   const t0 = Date.now();
   for (let attempt = 0; attempt < 8; attempt++) {
     await sleep(700);   // the Management API is rate limited; the production path (AI_DB_URL through the pooler) is not
