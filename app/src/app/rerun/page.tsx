@@ -1,6 +1,5 @@
-import { view, one } from "@/lib/db";
+import { view } from "@/lib/db";
 import RunPanel from "@/components/RunPanel";
-import ScenarioForm from "@/components/ScenarioForm";
 import ResetDemo from "@/components/ResetDemo";
 import { money } from "@/lib/format";
 
@@ -16,39 +15,28 @@ const fmt = (k: string, v: string | null) => (v == null ? "n/a" : COUNTS.has(k) 
 const tone: Record<string, string> = { added: "var(--ok-fg)", removed: "var(--err-fg)", changed: "var(--warn-fg)" };
 
 export default async function Rerun() {
-  const [runs, diff, verifs, cands] = await Promise.all([
-    view("ui_run_history", "select=*&order=run_id.desc&limit=8"), view("ui_run_diff", "select=*"), view("ui_workspace_verifications", "select=*"), view("ui_scenario_candidates", "select=*&order=label"),
-  ]);
+  const [runs, diff] = await Promise.all([view("ui_run_history", "select=*&order=run_id.desc&limit=8"), view("ui_run_diff", "select=*")]);
   const last = runs[0];
   const lastRun = last ? `Last run #${last.run_id} · ${new Date(last.finished_at).toLocaleString("en-US", { timeZone: "America/Denver", dateStyle: "medium", timeStyle: "short" })} MT · commit ${String(last.git_commit ?? "").slice(0, 7)}` : "No run recorded";
   const metrics = diff.filter((d: any) => d.kind === "metric"), findings = diff.filter((d: any) => d.kind === "finding" && d.change !== "unchanged");
   const changedMetrics = metrics.filter((d: any) => d.change !== "unchanged");
-  const workspaces = cands.filter((c: any) => c.kind === "workspace" && !verifs.some((v: any) => v.product_account_id === c.id)).map((c: any) => ({ id: c.id, label: c.label }));
-  const customers = cands.filter((c: any) => c.kind === "customer").map((c: any) => ({ id: c.id, label: c.label }));
   const prev = diff[0]?.prev_run, curr = diff[0]?.curr_run;
   return (
     <div style={{ padding: "24px 32px 32px", display: "flex", flexDirection: "column", gap: 20 }}>
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "flex-end" }}>
         <div><h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Rerun &amp; scenario</h1>
-          <div className="muted" style={{ marginTop: 4 }}>Change an input, rerun, and see exactly what moved against the previous run.</div></div>
+          <div className="muted" style={{ marginTop: 4 }}>Rerun the reconciliation and see exactly what moved against the previous run.</div></div>
         <ResetDemo />
       </div>
 
       <section className="card" style={{ padding: 20 }}>
-        <div className="lbl">Step 1 · Demo scenario</div>
-        <h2 style={{ margin: "4px 0 6px", fontSize: 17, fontWeight: 600 }}>Product Ops verifies an unassigned workspace</h2>
-        <div className="muted" style={{ marginBottom: 12 }}>Today the workspace is isolated and never assigned by elimination. Recording evidence makes it an input; the next run applies it.</div>
-        <ScenarioForm workspaces={workspaces} customers={customers} active={verifs.map((v: any) => ({ product_account_id: v.product_account_id, customer: v.customer, evidence_ref: v.evidence_ref, evidence_note: v.evidence_note }))} />
-      </section>
-
-      <section className="card" style={{ padding: 20 }}>
-        <div className="lbl">Step 2 · Rerun</div>
+        <div className="lbl">Step 1 · Rerun</div>
         <RunPanel lastRun={lastRun} />
       </section>
 
       <section className="card">
         <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)" }}>
-          <div className="lbl">Step 3 · What changed</div>
+          <div className="lbl">Step 2 · What changed</div>
           <h2 style={{ margin: "4px 0 0", fontSize: 16, fontWeight: 600 }}>{curr ? `Run #${curr} compared with run #${prev}` : "Nothing to compare yet (a second run is needed)"}</h2>
           {last?.inputs_applied?.length > 0 && <div style={{ marginTop: 6, fontSize: 13 }}>Inputs applied in run #{last.run_id}: {last.inputs_applied.map((a: any) => `${a.workspace} verified as ${a.customer} (${a.evidence_ref})`).join("; ")}</div>}
         </div>

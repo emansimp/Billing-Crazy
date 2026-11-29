@@ -57,9 +57,9 @@ Requirements: a Supabase project, Node 20+, Python 3.10+, and (for the optional 
 
 ## Run and rerun
 - **Run reconciliation** (Journal entries and Rerun & scenario pages) recomputes every snapshot from the loaded data and records a run: timestamp, commit, input row counts, output totals, a findings snapshot and any scenario inputs applied.
-- **Rerun & scenario page** shows the diff of the latest run against the previous one: totals that moved and findings added, removed or changed.
-- **Demo scenario:** Product Ops verifies workspace `pa_676b6b455e0887` as Willow Passage with an evidence reference and note. Recording it changes nothing by itself; the next run applies it. In testing, run #2 moved 49,762 runs from unassigned to Willow, removed F-05 (unassigned workspace) and F-07 (Willow usage invoice), added a Willow usage under-billing of $390.48, added one posting entry and raised debits from $10,358.36 to $10,748.84. The evidence text is demo input, not from the contest files, and is labelled as such.
-- **Reset demo state** clears decisions, treatment overrides, approvals and scenario inputs, and reruns if a scenario was active.
+- **Rerun & scenario page** shows the diff of the latest run against the previous one: totals that moved and findings added, removed or changed, plus run history with any inputs a run applied.
+- **Scenario support (backend only):** the database can apply a Product Ops verification of an unassigned workspace as an input (`ref.workspace_verifications`, migration 0033), and the next run applies it and shows the diff. The browser form for it was removed from the UI, so it is not part of the demo. In a database test, verifying `pa_676b6b455e0887` as Willow Passage moved 49,762 runs from unassigned to Willow, removed F-05 and F-07, added a $390.48 Willow usage under-billing, and raised debits from $10,358.36 to $10,748.84.
+- **Reset demo state** clears decisions, treatment overrides, approvals and any scenario input, and reruns if a scenario was active.
 
 ## Semantic folder map (`/semantic`)
 | Folder | Contents |
