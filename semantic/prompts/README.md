@@ -11,7 +11,7 @@ Each file has three sections that the app reads (`app/scripts/sync-prompts.mjs` 
 | `explain_finding` | Explain a finding | display_id, customer, title_tail, class_label, what_we_found, math_summary, evidence_summary, evidence_cites, action_text, accounting_effect |
 | `draft_billing_request` | Draft request to Billing | display_id, customer, title_tail, correction_line, issue_date_line, action_text, owner_line, evidence_summary, evidence_cites |
 | `draft_controller_note` | Draft note to Controller | display_id, customer, title_tail, class_label, what_we_found, correction_line, accounting_effect, action_text, math_summary |
-| `reconciliation_chat` | Ask the reconciliation | question, answer_lines, data |
+| `reconciliation_chat` | Ask Recon (chat) | question, answer_lines, data |
 
 **Guardrail (applies to every provider):** after generation the server extracts every dollar amount and run count from the text and compares it with the amounts in the context; any mismatch, any unknown citation or any uncited paragraph blocks the output and shows a warning. See `semantic/policies/ai_guardrail.md`.
 

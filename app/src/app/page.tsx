@@ -3,6 +3,7 @@ import { view, one } from "@/lib/db";
 import { money, cutoffLabel } from "@/lib/format";
 import { Chip } from "@/components/Chip";
 import ChatPanel from "@/components/ChatPanel";
+import ReconAvatar from "@/components/ReconAvatar";
 import ResetDemo from "@/components/ResetDemo";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ export default async function Landing() {
         </div>
         <section className="card" style={{ flex: "1 1 420px", padding: 20, display: "flex", flexDirection: "column", height: 470, boxSizing: "border-box" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Ask the AI about these numbers</h2>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}><ReconAvatar size={26} />Ask Recon</h2>
           </div>
           <div style={{ flex: 1, minHeight: 0 }}><ChatPanel examples={examples} /></div>
         </section>

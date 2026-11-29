@@ -2,7 +2,7 @@ import { answerQuestion } from "@/lib/ai/answer";
 
 export const maxDuration = 60;
 
-// Ask the reconciliation. The answer is built from the read-only UI views (and, with a provider key, fixed read-only database tools), then the server
+// Ask Recon (the in-app AI assistant). The answer is built from the read-only UI views (and, with a provider key, fixed read-only database tools), then the server
 // cross-references every stated figure against the database and returns a deterministic confidence score with the checks behind it.
 export async function POST(req: Request) {
   const { question } = await req.json().catch(() => ({ question: "" }));
