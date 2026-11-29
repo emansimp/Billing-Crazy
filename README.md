@@ -3,7 +3,7 @@
 Submission for Numeric's Finance Engineer Cup II, "Billing Battle", Round 1. The app reconciles what RelayCloud should have billed for October 2026
 service against what it billed, explains every difference, proposes billing corrections and October adjusting entries, and keeps every number traceable to a source row or contract page.
 
-- **Live app:** https://billingcrazy.vercel.app (no sign-in; competition build). The home page answers the three review questions and has an AI chat; the Close overview, Reconciliation, Journal entries, Invoices and Rerun pages sit behind it.
+- **Live app:** https://billingcrazy.vercel.app (no sign-in; competition build). The home page answers the three review questions and has an AI chat; the Close overview, Reconciliation, Journal entries and Invoices pages sit behind it.
 - **Repo:** https://github.com/emansimp/Billing-Crazy
 - The footer of every page shows the deployed commit and the last run time.
 
@@ -36,7 +36,7 @@ raw.* + ref.* (approved contract terms, parameters, treatments, approvals)
 | Schema | Purpose |
 |---|---|
 | `raw` | Source files exactly as supplied, plus load provenance and the START_HERE manifest check |
-| `ref` | Approved contract term versions, close parameters, chart-of-accounts mapping, finding labels, treatments, approvals, scenario inputs |
+| `ref` | Approved contract term versions, close parameters, chart-of-accounts mapping, finding labels, treatments, approvals |
 | `stg` | Usage dedupe (one repeated `record_id` kept once) and attribution to verified customers only |
 | `calc` | Expected platform and usage billing, billed amounts, findings matrix, corrections, adjustments, journal lines, controls |
 | `ops` | Run records, finding decisions and their log |
@@ -51,15 +51,14 @@ Requirements: a Supabase project, Node 20+, Python 3.10+, and (for the optional 
 4. **First run:** `select ops.record_run('local');` in the SQL editor (about 25 seconds), or use the Run button in the app.
 5. **App:** `cd app && npm install && npm run dev`. Environment variables (see `app/.env.example`):
    - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: read-only access to the `ui_*` views.
-   - `SUPABASE_SERVICE_ROLE_KEY` (server only): needed for saving decisions, treatments, approvals, scenario inputs and runs.
+   - `SUPABASE_SERVICE_ROLE_KEY` (server only): needed for saving decisions, treatments, approvals and runs.
    - `ANTHROPIC_API_KEY` (server only, optional): switches the AI layer from the template provider to Claude Sonnet 5.5. No code change.
 6. **Deploy:** import the repo in Vercel with Root Directory `app` and set the same variables.
 
 ## Run and rerun
-- **Run reconciliation** (Journal entries and Rerun & scenario pages) recomputes every snapshot from the loaded data and records a run: timestamp, commit, input row counts, output totals, a findings snapshot and any scenario inputs applied.
-- **Rerun & scenario page** shows the diff of the latest run against the previous one: totals that moved and findings added, removed or changed, plus run history with any inputs a run applied.
-- **Scenario support (backend only):** the database can apply a Product Ops verification of an unassigned workspace as an input (`ref.workspace_verifications`, migration 0033), and the next run applies it and shows the diff. The browser form for it was removed from the UI, so it is not part of the demo. In a database test, verifying `pa_676b6b455e0887` as Willow Passage moved 49,762 runs from unassigned to Willow, removed F-05 and F-07, added a $390.48 Willow usage under-billing, and raised debits from $10,358.36 to $10,748.84.
-- **Reset demo state** clears decisions, treatment overrides, approvals and any scenario input, and reruns if a scenario was active.
+- **Run reconciliation** (Journal entries page) recomputes every snapshot from the loaded data and records a run: timestamp, commit, input row counts, output totals, a findings snapshot and any scenario inputs applied.
+- Each run is listed in the run history on the Journal entries page (timestamp, commit, input row counts, output totals).
+- **Reset demo state** clears decisions, treatment overrides and approvals. Source data and run history are untouched.
 
 ## Semantic folder map (`/semantic`)
 | Folder | Contents |
@@ -94,7 +93,7 @@ The app lists these on **Reconciliation, Assumptions and open items**. Main ones
 ## Known limits
 - October 2026 only. Month handling is limited in four places: `calc.months` lists September and October, the invoice schedule window is fixed, `ref.close_params` is a single row, and opening balances come from one file.
 - Browser CSV upload is not built (the button is disabled). Files load through `scripts/load_raw.py`.
-- No sign-in. Decisions, approvals and scenario inputs go through server routes with a service key; the deciding name is optional free text. A production system needs real identity and roles.
+- No sign-in. Decisions and approvals go through server routes with a service key; the deciding name is optional free text. A production system needs real identity and roles.
 - Migrations 0001 to 0033 were applied in order to the live project; a from-scratch apply on an empty database has not been run.
 - Citation checks in the AI guardrail verify that an ID exists in the context, not that it is the best support for the sentence.
 - The duplicate-record check and a customer header date still read the loaded mapping file directly, so a workspace verification does not change them.
