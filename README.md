@@ -3,7 +3,7 @@
 Submission for Numeric's Finance Engineer Cup II, "Billing Battle", Round 1. The app reconciles what RelayCloud should have billed for October 2026
 service against what it billed, explains every difference, proposes billing corrections and October adjusting entries, and keeps every number traceable to a source row or contract page.
 
-- **Live app:** https://billingcrazy.vercel.app (no sign-in; competition build)
+- **Live app:** https://billingcrazy.vercel.app (no sign-in; competition build). The home page answers the three review questions and has an AI chat; the Close overview, Reconciliation, Journal entries, Invoices and Rerun pages sit behind it.
 - **Repo:** https://github.com/emansimp/Billing-Crazy
 - The footer of every page shows the deployed commit and the last run time.
 

@@ -26,7 +26,7 @@ export default async function FindingDetail({ params }: { params: Promise<{ id: 
   return (
     <>
       <div style={{ padding: "20px 32px 0" }}>
-        <Link href="/" style={{ fontSize: 13 }}>Close overview</Link><span className="muted"> / Findings / {f.display_id}</span>
+        <Link href="/overview" style={{ fontSize: 13 }}>Close overview</Link><span className="muted"> / Findings / {f.display_id}</span>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 16, justifyContent: "space-between", alignItems: "flex-start", marginTop: 8 }}>
           <div style={{ flex: "1 1 520px" }}>
             <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>{f.display_id} · {f.title}</h1>

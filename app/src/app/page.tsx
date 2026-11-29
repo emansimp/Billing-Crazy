@@ -1,157 +1,154 @@
 import Link from "next/link";
 import { view, one } from "@/lib/db";
 import { money, cutoffLabel } from "@/lib/format";
-import { Chip, ClassChip } from "@/components/Chip";
+import { Chip } from "@/components/Chip";
+import ChatPanel from "@/components/ChatPanel";
 
 export const dynamic = "force-dynamic";
 
-function Variance({ under, over }: { under: string; over: string }) {
-  const u = Number(under) > 0, o = Number(over) > 0;
-  if (!u && !o) return <span className="muted">None</span>;
+// The eight monthly checks from semantic/playbooks/next_month_controls.md. `match` picks which of THIS month's findings each check would have caught (IDs come from SQL).
+type F = { display_id: string; check_code: string; what_we_found: string; has_october_adjustment: boolean };
+const CHECKS: { title: string; how: string; match: (f: F) => boolean }[] = [
+  { title: "Amendment load check", how: "Flag any signed amendment with no billing load date before the invoice run.", match: (f) => /not loaded|not reflected/i.test(f.what_we_found) },
+  { title: "Expected vs billed, by customer", how: "Compare platform and usage separately for every customer, not totals against last month.", match: (f) => ["platform_variance", "usage_variance"].includes(f.check_code) },
+  { title: "Invoice existence", how: "Overage with no invoice is an error; no overage and no invoice is valid.", match: (f) => f.check_code === "missing_usage_invoice" },
+  { title: "Rate and quantity vs contract", how: "Check every usage invoice line against the contract rate and the metered overage.", match: (f) => /per run, contract rate|overage runs, metering/i.test(f.what_we_found) },
+  { title: "Usage control reconciliation", how: "Reconcile usage rows to the batch controls by date after removing repeated records.", match: () => false },
+  { title: "Unverified-usage queue", how: "Keep unowned workspaces isolated, with an owner and a due date for the evidence.", match: (f) => f.check_code === "unassigned_usage" },
+  { title: "Accrual vs contract before close", how: "Compare the accrual with the contract so billing corrections and accounting adjustments are decided separately.", match: (f) => f.has_october_adjustment },
+  { title: "Later-service invoices", how: "Treat invoices for later service periods as follow-ups, not October differences.", match: (f) => f.check_code === "later_service_platform" },
+];
+
+function Section({ n, question, children }: { n: number; question: string; children: React.ReactNode }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "flex-end" }}>
-      {u && <span style={{ color: "var(--warn-fg)" }}>Under {money(under)}</span>}
-      {o && <span style={{ color: "var(--err-fg)" }}>Over {money(over)}</span>}
-    </div>
+    <section className="card" style={{ padding: 24 }}>
+      <div className="lbl">Question {n}</div>
+      <h2 style={{ margin: "6px 0 16px", fontSize: 22, fontWeight: 600, lineHeight: 1.25 }}>{question}</h2>
+      {children}
+    </section>
   );
 }
+const Big = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
+  <div style={{ border: "1px solid var(--border-soft)", borderRadius: 8, padding: 14, flex: "1 1 160px" }}>
+    <div className="muted" style={{ fontSize: 12 }}>{label}</div>
+    <div style={{ fontSize: 26, fontWeight: 700, color: tone ?? "var(--text)", marginTop: 2 }}>{value}</div>
+  </div>
+);
 
-export default async function CloseOverview({ searchParams }: { searchParams: Promise<{ class?: string }> }) {
-  const { class: filter } = await searchParams;
+export default async function Landing() {
   const [header, q1, q2, q3, q3s, counts, findings, corrections, ready] = await Promise.all([
-    one("ui_close_header"), view("ui_overview_q1", "select=*&order=sort_no"), one("ui_overview_q2"), view("ui_overview_q3", "select=*&order=sort_no"),
-    one("ui_overview_q3_summary"), one("ui_findings_counts"),
-    view("ui_findings_list", `select=*&order=sort_no${filter ? `&class=eq.${filter}` : ""}`), view("ui_billing_corrections", "select=*&order=ref"), one("ui_readiness"),
+    one("ui_close_header"), view("ui_overview_q1", "select=*&order=sort_no"), one("ui_overview_q2"), view("ui_overview_q3", "select=*&order=sort_no"), one("ui_overview_q3_summary"),
+    one("ui_findings_counts"), view("ui_findings_list", "select=*&order=sort_no"), view("ui_billing_corrections", "select=*&order=ref"), one("ui_readiness"),
   ]);
   const total = q1.find((r: any) => r.stream === "Total");
-  // decisions are live; the snapshot rows are overlaid with the latest decision (display only)
-  const decisions: Record<string, string> = Object.fromEntries((await view("ui_finding_decisions", "select=finding_id,decision")).map((d: any) => [d.finding_id, d.decision]));
-  const corrStatus = (c: any) => (c.finding_id && decisions[c.finding_id] === "approved" ? "Approved" : c.status);
+  const newCorrections = corrections.filter((c: any) => c.status !== "Already issued");
+  const investigate = findings.filter((f: any) => f.class === "needs_info");
+  const examples = ["What should we have billed for October?", "Which findings need a billing correction?", "Explain F-01", "What is the unassigned workspace?", "Which controls are open?", "What changes October's books?"];
   return (
-    <>
-      <div style={{ padding: "24px 32px 0", display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-end", justifyContent: "space-between" }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Close overview</h1>
-          <div className="muted" style={{ marginTop: 4 }}>October 2026 service · {header?.customers} customers · Close cutoff {header && cutoffLabel(header.cutoff)}</div>
-        </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <Chip tone="info">{header?.status_label}</Chip>
-          <Link className="btn btn-p" href="/journal">Go to journal entries</Link>
-        </div>
-      </div>
-
-      <div style={{ padding: "20px 32px 32px", display: "flex", flexDirection: "column", gap: 20 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-          <section className="card" style={{ flex: "1 1 340px", padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
-            <div className="lbl">Question 1</div>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>What should we have billed, and how does it compare with actual?</h2>
-            <table className="t">
-              <thead><tr><th></th><th className="num">Expected</th><th className="num">Billed</th><th className="num">Variance</th></tr></thead>
-              <tbody>
-                {q1.map((r: any) => (
-                  <tr key={r.stream}>
-                    <td style={r.stream === "Total" ? { fontWeight: 600 } : undefined}>{r.stream}</td>
-                    <td className="num" style={r.stream === "Total" ? { fontWeight: 600 } : undefined}>{money(r.expected)}</td>
-                    <td className="num" style={r.stream === "Total" ? { fontWeight: 600 } : undefined}>{money(r.billed)}</td>
-                    <td className="num"><Variance under={r.under_billed} over={r.over_billed} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <Chip tone="info">Under-billed {money(total?.under_billed)}</Chip>
-              <Chip tone="err">Over-billed {money(total?.over_billed)}</Chip>
-            </div>
-            <div className="muted" style={{ fontSize: 12 }}>Billed platform uses a day-based allocation to October. Billed usage is the Nov 1 invoices for October service, net of issued credits. Under- and over-billing are never netted, across customers or across platform and usage.</div>
-            <Link href="/reconciliation">Open reconciliation</Link>
-          </section>
-
-          <section className="card" style={{ flex: "1 1 340px", padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
-            <div className="lbl">Question 2</div>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Which differences need what action?</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }}>
-              {[[q2?.billing_corrections, "Billing corrections"], [q2?.october_accounting_adjustments, "October accounting adjustments"], [q2?.need_more_information, "Need more information"], [q2?.valid_explanations, "Valid explanations, no action"]].map(([n, l]) => (
-                <div key={String(l)} style={{ border: "1px solid var(--border-soft)", borderRadius: 8, padding: 12 }}><div style={{ fontSize: 26, fontWeight: 700 }}>{n}</div><div className="muted">{l}</div></div>
-              ))}
-            </div>
-            <div className="muted" style={{ fontSize: 12 }}>A difference is not automatically an error. Approved credits, voids and timing can explain it.</div>
-            <a href="#findings">Jump to findings</a>
-          </section>
-
-          <section className="card" style={{ flex: "1 1 340px", padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
-            <div className="lbl">Question 3</div>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>What changes October&apos;s books?</h2>
-            <table className="t"><tbody>
-              {q3.map((r: any) => <tr key={r.label}><td>{r.label}</td><td className="num">{money(r.amount)}</td></tr>)}
-              <tr><td style={{ fontWeight: 600 }}>Net effect on October revenue</td><td className="num" style={{ fontWeight: 600 }}>{money(q3s?.net_revenue_effect, { sign: true })}</td></tr>
-            </tbody></table>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <Chip tone="blue">{q3s?.proposed_entries} proposed entries</Chip>
-              <Chip tone="gray">Credit notes reduce AR in November: no second revenue reduction</Chip>
-              {Number(q3s?.concessions_already_reflected) > 0 && <Chip tone="gray">Approved concession already in the accrual: no entry</Chip>}
-            </div>
-            <Link href="/journal">Review journal entries</Link>
-          </section>
-        </div>
-
-        <section className="card" id="findings">
-          <div style={{ padding: "16px 20px", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border)" }}>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Findings</h2>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <Link href="/#findings" style={{ textDecoration: "none" }}><span className="chip c-gray">All {counts?.total}</span></Link>
-              <Link href="/?class=error#findings" style={{ textDecoration: "none" }}><span className="chip c-err">Error {counts?.errors}</span></Link>
-              <Link href="/?class=valid_explanation#findings" style={{ textDecoration: "none" }}><span className="chip c-ok">Valid explanation {counts?.valid_explanations}</span></Link>
-              <Link href="/?class=needs_info#findings" style={{ textDecoration: "none" }}><span className="chip c-info">Needs info {counts?.needs_info}</span></Link>
-            </div>
+    <div style={{ padding: "28px 32px 40px", display: "flex", flexDirection: "column", gap: 24, maxWidth: 1240, width: "100%", boxSizing: "border-box", margin: "0 auto" }}>
+      {/* Hero + chat */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "stretch" }}>
+        <div style={{ flex: "1 1 460px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 16, padding: "12px 0" }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Chip tone="gray">RelayCloud · October 2026 close</Chip>
+            <Chip tone="info">{header?.status_label}</Chip>
           </div>
-          <div style={{ overflowX: "auto" }}>
-            <table className="t">
-              <thead><tr><th>ID</th><th>Customer</th><th>What we found</th><th>Type</th><th>Period</th><th className="num">Amount</th><th>Next step</th><th>Owner</th></tr></thead>
-              <tbody>
-                {findings.map((f: any) => (
-                  <tr key={f.finding_id}>
-                    <td><Link href={`/findings/${f.display_id}`}>{f.display_id}</Link></td>
-                    <td>{f.customer.startsWith("UNASSIGNED") ? "Unassigned workspace" : f.customer}</td>
-                    <td>{f.what_we_found}</td>
-                    <td><ClassChip cls={f.class} label={f.class_label} /> {f.direction_label && <span className="chip c-gray">{f.direction_label}</span>}</td>
-                    <td>{f.period_label}</td>
-                    <td className="num">{f.amount_display}</td>
-                    <td>{f.next_step}</td>
-                    <td>{f.owner}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <h1 style={{ margin: 0, fontSize: 44, lineHeight: 1.08, fontWeight: 700, letterSpacing: "-0.01em" }}>Did we bill October correctly? <span style={{ color: "var(--accent)" }}>Here is what we found.</span></h1>
+          <p className="muted" style={{ margin: 0, fontSize: 16, maxWidth: 560 }}>
+            {header?.customers} customers reconciled to source documents. Every figure on this page is computed in SQL and traces to a source row or contract page. Close cutoff {header && cutoffLabel(header.cutoff)}.
+          </p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link className="btn btn-p" href="/overview" style={{ padding: "11px 20px", fontSize: 14 }}>Open close overview</Link>
+            <Link className="btn" href="/journal" style={{ padding: "11px 20px", fontSize: 14 }}>Review journal entries</Link>
           </div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
+            <Big label="Should have billed" value={money(total?.expected)} />
+            <Big label="Actually billed" value={money(total?.billed)} />
+            <Big label="Net effect on October revenue" value={money(q3s?.net_revenue_effect, { sign: true })} tone="var(--accent)" />
+          </div>
+        </div>
+        <section className="card" style={{ flex: "1 1 420px", padding: 20, display: "flex", flexDirection: "column", height: 470, boxSizing: "border-box" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Ask the AI about these numbers</h2>
+          </div>
+          <div style={{ flex: 1, minHeight: 0 }}><ChatPanel examples={examples} /></div>
         </section>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-          <section className="card" style={{ flex: "3 1 560px", minWidth: 0 }}>
-            <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Proposed billing corrections</h2>
-              <span className="muted" style={{ fontSize: 12 }}>Proposed documents carry November issue dates and need Controller approval.</span>
-            </div>
-            <div style={{ overflowX: "auto" }}>
-              <table className="t">
-                <thead><tr><th>Ref</th><th>Customer</th><th>Document</th><th>Linked to</th><th className="num">Amount</th><th>Status</th></tr></thead>
-                <tbody>
-                  {corrections.map((c: any) => (
-                    <tr key={c.ref}><td>{c.ref}</td><td>{c.customer}</td><td>{c.document}</td><td>{c.linked_to}</td><td className="num">{money(c.amount)}</td>
-                      <td><Chip tone={["Already issued", "Approved"].includes(corrStatus(c)) ? "ok" : "info"}>{corrStatus(c)}</Chip></td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-          <section className="card" style={{ flex: "1 1 260px", padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
-            <div className="lbl">Close readiness</div>
-            <div><span style={{ fontSize: 26, fontWeight: 700 }}>{ready?.verified} of {ready?.total}</span> <span className="muted">checks verified</span></div>
-            <div style={{ height: 8, borderRadius: 999, background: "var(--border)", overflow: "hidden" }}><div style={{ width: `${ready?.verified_pct}%`, height: "100%", background: "var(--accent)" }} /></div>
-            <div className="muted">{ready?.failed} failing · {ready?.pending} open: {ready?.pending_names}.</div>
-            <Link href="/reconciliation">View controls and completeness</Link>
-          </section>
-        </div>
       </div>
-    </>
+
+      {/* Question 1 */}
+      <Section n={1} question="What should we have billed for October's service, and how does that compare with actual billing?">
+        <table className="t">
+          <thead><tr><th></th><th className="num">Should have billed</th><th className="num">Actually billed</th><th className="num">Under-billed</th><th className="num">Over-billed</th></tr></thead>
+          <tbody>
+            {q1.map((r: any) => (
+              <tr key={r.stream} style={r.stream === "Total" ? { fontWeight: 700 } : undefined}>
+                <td>{r.stream}</td><td className="num">{money(r.expected)}</td><td className="num">{money(r.billed)}</td>
+                <td className="num" style={{ color: Number(r.under_billed) > 0 ? "var(--warn-fg)" : undefined }}>{money(r.under_billed)}</td>
+                <td className="num" style={{ color: Number(r.over_billed) > 0 ? "var(--err-fg)" : undefined }}>{money(r.over_billed)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="muted" style={{ margin: "12px 0 0", fontSize: 13 }}>Platform and usage stay separate. Under-billing and over-billing are never netted against each other, across customers or across streams. Platform uses a day-based allocation to October; usage is net of issued credits.</p>
+        <div style={{ marginTop: 10 }}><Link href="/reconciliation">See every customer</Link></div>
+      </Section>
+
+      {/* Question 2 */}
+      <Section n={2} question="Which differences require a billing correction, an October accounting adjustment, or more investigation?">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+          <Big label="Billing corrections proposed" value={String(newCorrections.length)} tone="var(--accent)" />
+          <Big label="October accounting adjustments" value={String(q2?.october_accounting_adjustments)} tone="var(--accent)" />
+          <Big label="Need more investigation" value={String(q2?.need_more_information)} tone="var(--warn-fg)" />
+          <Big label="Valid explanations, no action" value={String(q2?.valid_explanations)} />
+        </div>
+        <p className="muted" style={{ margin: "12px 0 18px", fontSize: 13 }}>A billing correction (credit note or supplemental invoice) is not an automatic revenue adjustment. Each has its own approval, and a difference is not an error until the evidence says so.</p>
+
+        <h3 style={{ margin: "0 0 8px", fontSize: 15, fontWeight: 600 }}>Billing corrections</h3>
+        <table className="t">
+          <thead><tr><th>Ref</th><th>Customer</th><th>Document</th><th>Linked to</th><th className="num">Amount</th><th>Status</th></tr></thead>
+          <tbody>{newCorrections.map((c: any) => <tr key={c.ref}><td>{c.ref}</td><td>{c.customer}</td><td>{c.document}</td><td>{c.linked_to}</td><td className="num">{money(c.amount)}</td><td>{c.status}</td></tr>)}</tbody>
+        </table>
+
+        <h3 style={{ margin: "20px 0 8px", fontSize: 15, fontWeight: 600 }}>October accounting adjustments</h3>
+        <table className="t"><tbody>
+          {q3.map((r: any) => <tr key={r.label}><td>{r.label}</td><td className="num">{money(r.amount)}</td></tr>)}
+          <tr><td style={{ fontWeight: 600 }}>Net effect on October revenue ({q3s?.proposed_entries} proposed entries)</td><td className="num" style={{ fontWeight: 600 }}>{money(q3s?.net_revenue_effect, { sign: true })}</td></tr>
+        </tbody></table>
+        <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Credit notes reduce AR in November and do not reduce revenue a second time. Nothing is posted from this app; the Controller approves each entry first.</div>
+
+        <h3 style={{ margin: "20px 0 8px", fontSize: 15, fontWeight: 600 }}>Needs more investigation</h3>
+        <table className="t">
+          <thead><tr><th>ID</th><th>Customer</th><th>What we found</th><th>Next step</th><th>Owner</th></tr></thead>
+          <tbody>{investigate.map((f: any) => <tr key={f.display_id}><td><Link href={`/findings/${f.display_id}`}>{f.display_id}</Link></td><td>{f.customer}</td><td>{f.what_we_found}</td><td>{f.next_step}</td><td>{f.owner}</td></tr>)}</tbody>
+        </table>
+        <div style={{ marginTop: 12, display: "flex", gap: 14, flexWrap: "wrap" }}>
+          <Link href="/overview#findings">All {counts?.total} findings ({counts?.errors} errors)</Link><Link href="/journal">Journal entries</Link>
+        </div>
+      </Section>
+
+      {/* Question 3 */}
+      <Section n={3} question="How can the team catch these issues next month?">
+        <p className="muted" style={{ margin: "0 0 14px" }}>Run these eight checks before each close. Each one is a view that records a result per customer. Under each check are the October findings it raised.</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
+          {CHECKS.map((c, i) => {
+            const hits = (findings as F[]).filter(c.match);
+            return (
+              <div key={c.title} style={{ border: "1px solid var(--border-soft)", borderRadius: 8, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}><span className="stepn">{i + 1}</span><b>{c.title}</b></div>
+                <div className="muted" style={{ fontSize: 13 }}>{c.how}</div>
+                <div style={{ fontSize: 12, marginTop: "auto", paddingTop: 4 }}>
+                  {hits.length ? <><span className="muted">Raised in October: </span>{hits.map((h) => <Link key={h.display_id} href={`/findings/${h.display_id}`} style={{ marginRight: 8, fontWeight: 600 }}>{h.display_id}</Link>)}</> : <span className="muted">No issue found in October</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <Chip tone={Number(ready?.pending) + Number(ready?.failed) === 0 ? "ok" : "info"}>{ready?.verified} of {ready?.total} controls verified</Chip>
+          {ready?.pending_names && <span className="muted" style={{ fontSize: 13 }}>Open: {ready.pending_names}</span>}
+          <Link href="/reconciliation/controls">See all controls</Link>
+        </div>
+      </Section>
+    </div>
   );
 }
