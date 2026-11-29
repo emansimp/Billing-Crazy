@@ -12,7 +12,7 @@ export default function ScenarioForm({ workspaces, customers, active }: { worksp
   const [note, setNote] = useState("Product Ops confirms this workspace belongs to Willow Passage (scenario input typed in the demo; not from the contest source files).");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const field = { padding: "8px 10px", border: "1px solid #C9CFD8", borderRadius: 6, fontFamily: "inherit", fontSize: 13, width: "100%", boxSizing: "border-box" as const };
+  const field = { padding: "8px 10px", border: "1px solid var(--border-strong)", borderRadius: 6, fontFamily: "inherit", fontSize: 13, width: "100%", boxSizing: "border-box" as const };
   async function post(path: string, body: unknown, ok: string) {
     setBusy(true); setMsg(null);
     const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -24,7 +24,7 @@ export default function ScenarioForm({ workspaces, customers, active }: { worksp
   return (
     <div>
       {active.map((a) => (
-        <div key={a.product_account_id} style={{ background: "#FFF6E0", border: "1px solid #E8C873", borderRadius: 8, padding: 12, marginBottom: 12 }}>
+        <div key={a.product_account_id} style={{ background: "var(--warn-bg)", border: "1px solid var(--warn-border)", borderRadius: 8, padding: 12, marginBottom: 12 }}>
           <b>Scenario input recorded:</b> workspace <code>{a.product_account_id}</code> verified as {a.customer}. Evidence {a.evidence_ref}: {a.evidence_note}
           <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Not applied yet. Run the reconciliation to apply it; the diff below then shows what changed.</div>
           <button className="btn" type="button" disabled={busy} style={{ marginTop: 8 }} onClick={() => post("/api/scenario/clear", { workspace: a.product_account_id }, "Scenario input removed. Run the reconciliation to return to the loaded data.")}>Remove input</button>
@@ -40,7 +40,7 @@ export default function ScenarioForm({ workspaces, customers, active }: { worksp
           <div><button className="btn btn-p" type="submit" disabled={busy || !ref.trim() || !note.trim()}>{busy ? "Saving…" : "Record verification"}</button></div>
         </form>
       )}
-      {msg && <div role="status" style={{ marginTop: 10, color: msg.ok ? "#1B6B3A" : "#8F2D0F" }}>{msg.text}</div>}
+      {msg && <div role="status" style={{ marginTop: 10, color: msg.ok ? "var(--ok-fg)" : "var(--err-fg)" }}>{msg.text}</div>}
     </div>
   );
 }

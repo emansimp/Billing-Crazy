@@ -9,7 +9,7 @@ export default async function Assumptions() {
   return (
     <div style={{ padding: "16px 32px 32px", display: "flex", flexDirection: "column", gap: 20 }}>
       <section className="card">
-        <div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E5EA", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 17 }}>Open items</h2><Chip tone="info">{openCount} open</Chip>
         </div>
         <div style={{ overflowX: "auto" }}><table className="t">
@@ -21,7 +21,7 @@ export default async function Assumptions() {
         </table></div>
       </section>
       <section className="card">
-        <div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E5EA" }}>
+        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)" }}>
           <h2 style={{ margin: 0, fontSize: 17 }}>Assumptions and basis</h2>
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>Each rule is stored in /semantic (policies) with its source reference.</div>
         </div>

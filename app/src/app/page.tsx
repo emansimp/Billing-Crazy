@@ -10,8 +10,8 @@ function Variance({ under, over }: { under: string; over: string }) {
   if (!u && !o) return <span className="muted">None</span>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "flex-end" }}>
-      {u && <span style={{ color: "#6B4A00" }}>Under {money(under)}</span>}
-      {o && <span style={{ color: "#8F2D0F" }}>Over {money(over)}</span>}
+      {u && <span style={{ color: "var(--warn-fg)" }}>Under {money(under)}</span>}
+      {o && <span style={{ color: "var(--err-fg)" }}>Over {money(over)}</span>}
     </div>
   );
 }
@@ -71,7 +71,7 @@ export default async function CloseOverview({ searchParams }: { searchParams: Pr
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Which differences need what action?</h2>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }}>
               {[[q2?.billing_corrections, "Billing corrections"], [q2?.october_accounting_adjustments, "October accounting adjustments"], [q2?.need_more_information, "Need more information"], [q2?.valid_explanations, "Valid explanations, no action"]].map(([n, l]) => (
-                <div key={String(l)} style={{ border: "1px solid #EEF0F3", borderRadius: 8, padding: 12 }}><div style={{ fontSize: 26, fontWeight: 700 }}>{n}</div><div className="muted">{l}</div></div>
+                <div key={String(l)} style={{ border: "1px solid var(--border-soft)", borderRadius: 8, padding: 12 }}><div style={{ fontSize: 26, fontWeight: 700 }}>{n}</div><div className="muted">{l}</div></div>
               ))}
             </div>
             <div className="muted" style={{ fontSize: 12 }}>A difference is not automatically an error. Approved credits, voids and timing can explain it.</div>
@@ -95,7 +95,7 @@ export default async function CloseOverview({ searchParams }: { searchParams: Pr
         </div>
 
         <section className="card" id="findings">
-          <div style={{ padding: "16px 20px", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #E2E5EA" }}>
+          <div style={{ padding: "16px 20px", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border)" }}>
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Findings</h2>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <Link href="/#findings" style={{ textDecoration: "none" }}><span className="chip c-gray">All {counts?.total}</span></Link>
@@ -127,7 +127,7 @@ export default async function CloseOverview({ searchParams }: { searchParams: Pr
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
           <section className="card" style={{ flex: "3 1 560px", minWidth: 0 }}>
-            <div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E5EA", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Proposed billing corrections</h2>
               <span className="muted" style={{ fontSize: 12 }}>Proposed documents carry November issue dates and need Controller approval.</span>
             </div>
@@ -146,7 +146,7 @@ export default async function CloseOverview({ searchParams }: { searchParams: Pr
           <section className="card" style={{ flex: "1 1 260px", padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
             <div className="lbl">Close readiness</div>
             <div><span style={{ fontSize: 26, fontWeight: 700 }}>{ready?.verified} of {ready?.total}</span> <span className="muted">checks verified</span></div>
-            <div style={{ height: 8, borderRadius: 999, background: "#E8EBF0", overflow: "hidden" }}><div style={{ width: `${ready?.verified_pct}%`, height: "100%", background: "#1B4DB8" }} /></div>
+            <div style={{ height: 8, borderRadius: 999, background: "var(--border)", overflow: "hidden" }}><div style={{ width: `${ready?.verified_pct}%`, height: "100%", background: "var(--accent)" }} /></div>
             <div className="muted">{ready?.failed} failing · {ready?.pending} open: {ready?.pending_names}.</div>
             <Link href="/reconciliation">View controls and completeness</Link>
           </section>

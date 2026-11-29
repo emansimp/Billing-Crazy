@@ -81,7 +81,7 @@ export default async function FindingDetail({ params }: { params: Promise<{ id: 
             </table>
             {note && (
               <>
-                <div style={{ marginTop: 14, padding: 12, borderRadius: 8, background: "#F4F6F8" }}>
+                <div style={{ marginTop: 14, padding: 12, borderRadius: 8, background: "var(--surface-2)" }}>
                   <div style={{ fontWeight: 600, marginBottom: 4 }}>{note.heading}</div>
                   <div className="muted">{note.body}</div>
                 </div>
@@ -98,12 +98,12 @@ export default async function FindingDetail({ params }: { params: Promise<{ id: 
               <div style={{ marginTop: 6 }} dangerouslySetInnerHTML={{ __html: String(act?.action_text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/(\$[\d,]+\.\d\d)/, "<b>$1</b>") }} />
               <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>{act?.owner_line}</div>
             </div>
-            <div style={{ borderTop: "1px solid #EEF0F3", paddingTop: 14 }}>
+            <div style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 14 }}>
               <div className="lbl">October accounting effect</div>
               {String(f.accounting_effect ?? "").split(/ (?=The November)/).map((t: string, i: number) => <div key={i} className={i ? "muted" : undefined} style={{ marginTop: 6 }}>{t}</div>)}
               {f.entry_id && <div style={{ marginTop: 8 }}><Link href="/journal">View proposed entry {f.entry_id}</Link></div>}
             </div>
-            <div style={{ borderTop: "1px solid #EEF0F3", paddingTop: 14 }}>
+            <div style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 14 }}>
               <div className="lbl">Related</div>
               {act?.related_invoice && <div style={{ marginTop: 6 }}><Link href={`/invoices?invoice=${act.related_invoice}`}>Invoice {act.related_invoice}</Link></div>}
               <div><Link href="/reconciliation">{f.customer} customer detail</Link></div>
@@ -118,7 +118,7 @@ export default async function FindingDetail({ params }: { params: Promise<{ id: 
           </section>
 
           <section className="card" id="src" style={{ flex: "1 1 360px", minWidth: 0 }}>
-            <div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E5EA" }}><h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Source documents</h2></div>
+            <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)" }}><h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Source documents</h2></div>
             <table className="t">
               <thead><tr><th>Source</th><th>Reference</th></tr></thead>
               <tbody>{sources.map((s: any) => <tr key={`${s.item_no}`}><td>{s.source}</td><td>{s.reference}</td></tr>)}</tbody>
@@ -126,7 +126,7 @@ export default async function FindingDetail({ params }: { params: Promise<{ id: 
           </section>
 
           <section className="card" style={{ flex: "1 1 360px", minWidth: 0 }}>
-            <div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E5EA" }}><h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Decision history</h2></div>
+            <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)" }}><h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Decision history</h2></div>
             {log.length === 0 ? <div className="muted" style={{ padding: 16 }}>No decisions recorded. Status is Draft.</div> : (
               <table className="t"><thead><tr><th>When</th><th>Decision</th><th>By</th></tr></thead>
                 <tbody>{log.map((l: any, i: number) => <tr key={i}><td>{new Date(l.decided_at).toLocaleString("en-US", { timeZone: "America/Denver", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} MT</td><td>{decisionLabel[l.decision] ?? l.decision}</td><td>{l.decided_by}</td></tr>)}</tbody></table>

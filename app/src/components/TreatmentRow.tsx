@@ -39,7 +39,7 @@ export default function TreatmentRow({ line, options }: { line: any; options: Op
         <td style={{ minWidth: 220 }}><div style={{ fontWeight: 600 }}>{line.adjustment_label}</div><div className="muted" style={{ fontSize: 12 }}>{line.calc_basis}</div></td>
         <td style={{ minWidth: 230 }}>
           {fixed ? <span className="chip c-gray">Fixed by policy</span> : (
-            <select aria-label={`Treatment for ${line.external_id}`} value={sel} disabled={busy} onChange={(e) => onChange(e.target.value)} style={{ padding: "7px 8px", border: "1px solid #C9CFD8", borderRadius: 6, fontFamily: "inherit", fontSize: 13, width: "100%", maxWidth: 330 }}>
+            <select aria-label={`Treatment for ${line.external_id}`} value={sel} disabled={busy} onChange={(e) => onChange(e.target.value)} style={{ padding: "7px 8px", border: "1px solid var(--border-strong)", borderRadius: 6, fontFamily: "inherit", fontSize: 13, width: "100%", maxWidth: 330 }}>
               {options.map((o) => <option key={o.option_treatment} value={o.option_treatment}>{NAMES[o.option_treatment] ?? o.option_treatment}</option>)}
             </select>
           )}
@@ -50,13 +50,13 @@ export default function TreatmentRow({ line, options }: { line: any; options: Op
         <td className="num">{(fixed || chosen?.debit_label) ? money(line.amount) : <span className="muted">{money(line.amount)} reference</span>}</td>
       </tr>
       {!fixed && (isOverride || line.treatment_overridden) && (
-        <tr><td colSpan={5} style={{ background: "#FFFBF0" }}>
+        <tr><td colSpan={5} style={{ background: "var(--warn-bg)" }}>
           <div style={{ fontWeight: 600, marginBottom: 4 }}>Override of policy default</div>
-          {chosen?.warning && <div style={{ color: "#8F2D0F", marginBottom: 6 }}>{chosen.warning}</div>}
-          {chosen?.uses_placeholder_account && <div style={{ color: "#6B4A00", marginBottom: 6 }}>This treatment uses a PLACEHOLDER account (not in the supplied chart of accounts). Map it to a real NetSuite account before import.</div>}
-          {sel === "writeoff" && <div style={{ color: "#8F2D0F", marginBottom: 6 }}>Write-off is not a treatment in the exercise policy. It needs explicit Controller approval before this entry can be exported, and it blocks the export check until removed.</div>}
+          {chosen?.warning && <div style={{ color: "var(--err-fg)", marginBottom: 6 }}>{chosen.warning}</div>}
+          {chosen?.uses_placeholder_account && <div style={{ color: "var(--warn-fg)", marginBottom: 6 }}>This treatment uses a PLACEHOLDER account (not in the supplied chart of accounts). Map it to a real NetSuite account before import.</div>}
+          {sel === "writeoff" && <div style={{ color: "var(--err-fg)", marginBottom: 6 }}>Write-off is not a treatment in the exercise policy. It needs explicit Controller approval before this entry can be exported, and it blocks the export check until removed.</div>}
           <label className="lbl" htmlFor={`why-${line.line_id}`}>Reason (required)</label>
-          <textarea id={`why-${line.line_id}`} value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Why is the policy default not right for this line?" style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, border: `1px solid ${reason.trim() ? "#C9CFD8" : "#E0A18C"}`, borderRadius: 6, fontFamily: "inherit", fontSize: 13 }} />
+          <textarea id={`why-${line.line_id}`} value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Why is the policy default not right for this line?" style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, border: `1px solid ${reason.trim() ? "var(--border-strong)" : "var(--err-border)"}`, borderRadius: 6, fontFamily: "inherit", fontSize: 13 }} />
           <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <button className="btn btn-p" type="button" disabled={busy || !reason.trim() || !dirty} onClick={() => call({ treatment: sel, reason })}>Apply override</button>
             {line.treatment_overridden && <button className="btn" type="button" disabled={busy} onClick={() => { setSel(def!.option_treatment); call({ clear: true }); }}>Return to policy default</button>}

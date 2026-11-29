@@ -25,7 +25,7 @@ export default function DecisionButtons({ displayId, decision }: { displayId: st
         <button className="btn btn-p" type="button" disabled={busy !== null || decision === "approved"} onClick={() => save("approved")}>Approve recommendation</button>
       </div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
-        <input value={by} onChange={(e) => setBy(e.target.value)} placeholder="Your name (optional)" aria-label="Your name" style={{ padding: "6px 8px", border: "1px solid #C9CFD8", borderRadius: 6, fontFamily: "inherit", fontSize: 12, width: 160 }} />
+        <input value={by} onChange={(e) => setBy(e.target.value)} placeholder="Your name (optional)" aria-label="Your name" style={{ padding: "6px 8px", border: "1px solid var(--border-strong)", borderRadius: 6, fontFamily: "inherit", fontSize: 12, width: 160 }} />
         <button className="btn" type="button" disabled={busy !== null || decision === "draft"} onClick={() => save("draft")} style={{ padding: "6px 10px", fontSize: 12 }}>Reset to Draft</button>
       </div>
       {msg && <div className="muted" style={{ fontSize: 12 }} role="status">{msg}</div>}

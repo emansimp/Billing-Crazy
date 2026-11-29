@@ -4,7 +4,7 @@ import { Chip } from "@/components/Chip";
 
 export const dynamic = "force-dynamic";
 // Bar positions (left/width as percent of the Sep 1 - Nov 30 range) are computed in SQL; this page only draws them.
-const COL: Record<string, { bg: string; fg: string }> = { platform: { bg: "#DCE6FB", fg: "#1B3A8C" }, usage: { bg: "#E1F2EC", fg: "#14594A" } };
+const COL: Record<string, { bg: string; fg: string }> = { platform: { bg: "var(--accent-bg)", fg: "var(--accent)" }, usage: { bg: "var(--ok-bg)", fg: "var(--ok-fg)" } };
 
 export default async function Coverage({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const { all } = await searchParams;
@@ -44,16 +44,16 @@ export default async function Coverage({ searchParams }: { searchParams: Promise
             </div>
           </div>
           {rows.map((r) => (
-            <div key={r.key} style={{ display: "grid", gridTemplateColumns: "230px 1fr", gap: 12, alignItems: "center", padding: "6px 0", borderTop: "1px solid #EEF0F3" }}>
+            <div key={r.key} style={{ display: "grid", gridTemplateColumns: "230px 1fr", gap: 12, alignItems: "center", padding: "6px 0", borderTop: "1px solid var(--border-soft)" }}>
               <div><div style={{ fontWeight: 600 }}>{r.customer}</div><div className="muted" style={{ fontSize: 12 }}>{r.label}</div></div>
               <div style={{ position: "relative", height: r.bars.some((b: any) => b.label.length > 70) ? 46 : 34 }}>
-                <div style={{ position: "absolute", left: `${meta?.october_left_pct}%`, width: `${meta?.october_width_pct}%`, top: 0, bottom: 0, background: "#FFF8E1", opacity: 0.8 }} />
-                <div style={{ position: "absolute", left: `${meta?.cutoff_pct}%`, top: 0, bottom: 0, borderLeft: "2px dashed #B6381A" }} title={`Close cutoff ${meta?.cutoff_label}`} />
+                <div style={{ position: "absolute", left: `${meta?.october_left_pct}%`, width: `${meta?.october_width_pct}%`, top: 0, bottom: 0, background: "var(--warn-bg)", opacity: 0.8 }} />
+                <div style={{ position: "absolute", left: `${meta?.cutoff_pct}%`, top: 0, bottom: 0, borderLeft: "2px dashed var(--err-strong)" }} title={`Close cutoff ${meta?.cutoff_label}`} />
                 {r.bars.map((b: any, i: number) => b.bar_kind === "credit_note" ? (
-                  <div key={i} title={b.label} style={{ position: "absolute", left: `${b.left_pct}%`, top: 0, fontSize: 11, color: "#8F2D0F", whiteSpace: "nowrap" }}>▼ {b.label}</div>
+                  <div key={i} title={b.label} style={{ position: "absolute", left: `${b.left_pct}%`, top: 0, fontSize: 11, color: "var(--err-fg)", whiteSpace: "nowrap" }}>▼ {b.label}</div>
                 ) : (
-                  <div key={i} title={b.label} style={{ position: "absolute", left: `${b.left_pct}%`, width: `calc(${b.width_pct}% - 2px)`, top: 14, minHeight: 20, background: COL[b.bar_kind].bg, color: COL[b.bar_kind].fg, borderRadius: 4, padding: "2px 6px", fontSize: 11, overflow: "hidden", boxSizing: "border-box", lineHeight: 1.25, border: b.has_finding ? "1.5px solid #C2461A" : "none" }}>
-                    {b.label}{b.finding_ids && b.finding_ids.split(", ").map((f: string) => <span key={f}> <Link href={`/findings/${f}`} style={{ color: "#1B4DB8", fontWeight: 700 }}>{f}</Link></span>)}
+                  <div key={i} title={b.label} style={{ position: "absolute", left: `${b.left_pct}%`, width: `calc(${b.width_pct}% - 2px)`, top: 14, minHeight: 20, background: COL[b.bar_kind].bg, color: COL[b.bar_kind].fg, borderRadius: 4, padding: "2px 6px", fontSize: 11, overflow: "hidden", boxSizing: "border-box", lineHeight: 1.25, border: b.has_finding ? "1.5px solid var(--err-strong)" : "none" }}>
+                    {b.label}{b.finding_ids && b.finding_ids.split(", ").map((f: string) => <span key={f}> <Link href={`/findings/${f}`} style={{ color: "var(--accent)", fontWeight: 700 }}>{f}</Link></span>)}
                   </div>
                 ))}
               </div>

@@ -48,20 +48,20 @@ export default async function ExportPreview() {
         </div>
 
         <section className="card">
-          <div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E5EA" }}><h2 style={{ margin: 0, fontSize: 16 }}>Chart of accounts used</h2><div className="muted" style={{ fontSize: 12 }}>Stored in /semantic/chart_of_accounts.v1.yaml. Edit there, not here.</div></div>
+          <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)" }}><h2 style={{ margin: 0, fontSize: 16 }}>Chart of accounts used</h2><div className="muted" style={{ fontSize: 12 }}>Stored in /semantic/chart_of_accounts.v1.yaml. Edit there, not here.</div></div>
           <table className="t"><thead><tr><th>Account</th><th>Name</th><th>Status</th><th>In this file</th></tr></thead>
             <tbody>{coa.map((a: any) => <tr key={a.account_number}><td>{a.account_number}</td><td>{a.account_name}</td><td><Chip tone={a.placeholder ? "info" : "ok"}>{a.status}</Chip></td><td>{a.used_in_export ? "Yes" : <span className="muted">No</span>}</td></tr>)}</tbody></table>
         </section>
 
         <section className="card">
-          <div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E5EA" }}><h2 style={{ margin: 0, fontSize: 16 }}>File preview</h2><div className="mono muted">relaycloud_oct2026_adjustments_netsuite.csv · every line repeats its entry&apos;s External ID</div></div>
+          <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)" }}><h2 style={{ margin: 0, fontSize: 16 }}>File preview</h2><div className="mono muted">relaycloud_oct2026_adjustments_netsuite.csv · every line repeats its entry&apos;s External ID</div></div>
           <div style={{ overflowX: "auto" }}><table className="t">
             <thead><tr><th>External ID</th><th>Date</th><th>Posting Period</th><th>Journal Entry - Line: Account</th><th className="num">Debit</th><th className="num">Credit</th><th>Memo</th><th>Name</th></tr></thead>
             <tbody>
               {lines.map((l: any, i: number) => (
                 <tr key={i}><td>{l.external_id}</td><td>{l.date}</td><td>{l.posting_period}</td><td>{l.account_label} {l.account_is_placeholder && <span className="chip c-info">PLACEHOLDER</span>}</td><td className="num">{money(l.debit)}</td><td className="num">{money(l.credit)}</td><td style={{ maxWidth: 380 }}>{l.memo}</td><td>{l.name}</td></tr>
               ))}
-              <tr style={{ background: "#F8F9FB", fontWeight: 600 }}><td colSpan={4}>Totals (shown for review, not written to the file)</td><td className="num">{money(sum?.debits)}</td><td className="num">{money(sum?.credits)}</td><td colSpan={2}></td></tr>
+              <tr style={{ background: "var(--surface-2)", fontWeight: 600 }}><td colSpan={4}>Totals (shown for review, not written to the file)</td><td className="num">{money(sum?.debits)}</td><td className="num">{money(sum?.credits)}</td><td colSpan={2}></td></tr>
             </tbody>
           </table></div>
           <div className="muted" style={{ padding: "10px 20px", fontSize: 12 }}>The totals row is shown for review and is not written to the file. A total row in an import file would be read as another journal line. Lines carry either a debit or a credit, never a zero in the other column.</div>

@@ -52,7 +52,7 @@ export default async function Journal() {
               const el = lines.filter((l: any) => l.external_id === e.external_id);
               return (
                 <div key={e.external_id} className="card" id={e.external_id}>
-                  <div style={{ padding: "14px 20px", borderBottom: "1px solid #E2E5EA", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                  <div style={{ padding: "14px 20px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
                     <div><b>{e.external_id}</b> · {e.customer} · <span className="muted">{e.title}</span></div>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                       <span className="muted" style={{ fontSize: 12 }}>Posting period {e.posting_period}</span>
@@ -86,7 +86,7 @@ export default async function Journal() {
               {Number(sum?.writeoff_effect) !== 0 && <tr><td className="muted">Write-off (6900, placeholder)</td><td className="num muted">{money(sum?.writeoff_effect, { sign: true })}</td></tr>}
             </tbody></table>
             <div className="muted" style={{ marginTop: 10, fontSize: 12 }}>The Meridian catch-up invoice is issued in November but the platform true-up is October service, so it is October revenue. A credit note reverses AR and unbilled usage in November without reducing revenue a second time. A billing correction is not an automatic revenue adjustment.</div>
-            {Number(sum?.double_count_lines) > 0 && <div style={{ marginTop: 8, color: "#8F2D0F", fontSize: 12 }}>{sum.double_count_lines} line(s) carry a double-count warning: the October accrual already reflects the concession.</div>}
+            {Number(sum?.double_count_lines) > 0 && <div style={{ marginTop: 8, color: "var(--err-fg)", fontSize: 12 }}>{sum.double_count_lines} line(s) carry a double-count warning: the October accrual already reflects the concession.</div>}
           </section>
           <section className="card" style={{ flex: "1 1 420px", padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
             <div className="lbl">Export</div>
@@ -96,7 +96,7 @@ export default async function Journal() {
               {allApproved ? <a className="btn btn-p" href="/api/export/journal">Download CSV</a> : <button className="btn" disabled title="Unlocks after Controller approval">Download, after approval</button>}
             </div>
             <ApproveBar approved={Number(sum?.approved_entries ?? 0)} entries={Number(sum?.entries ?? 0)} canApprove={!!sum?.balanced && Number(sum?.writeoff_lines ?? 0) === 0} />
-            {Number(sum?.writeoff_lines) > 0 && <div style={{ color: "#8F2D0F", fontSize: 12 }}>A write-off treatment is selected. Remove it to approve and export.</div>}
+            {Number(sum?.writeoff_lines) > 0 && <div style={{ color: "var(--err-fg)", fontSize: 12 }}>A write-off treatment is selected. Remove it to approve and export.</div>}
           </section>
         </div>
         <div><ResetDemo /></div>

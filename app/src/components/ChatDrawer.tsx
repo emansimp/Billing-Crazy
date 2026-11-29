@@ -30,25 +30,25 @@ export default function ChatDrawer() {
     <>
       <button type="button" className="btn btn-p" onClick={() => setOpen((o) => !o)} aria-expanded={open} style={{ position: "fixed", right: 20, bottom: 52, zIndex: 20, boxShadow: "0 2px 8px rgba(0,0,0,.2)" }}>{open ? "Close chat" : "Ask the reconciliation"}</button>
       {open && (
-        <div role="dialog" aria-label="Ask the reconciliation" style={{ position: "fixed", right: 20, bottom: 96, width: 380, maxWidth: "calc(100vw - 40px)", height: 480, maxHeight: "calc(100vh - 140px)", background: "#fff", border: "1px solid #C9CFD8", borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,.2)", zIndex: 20, display: "flex", flexDirection: "column" }}>
-          <div style={{ padding: "10px 14px", borderBottom: "1px solid #E2E5EA" }}>
+        <div role="dialog" aria-label="Ask the reconciliation" style={{ position: "fixed", right: 20, bottom: 96, width: 380, maxWidth: "calc(100vw - 40px)", height: 480, maxHeight: "calc(100vh - 140px)", background: "var(--surface)", border: "1px solid var(--border-strong)", borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,.2)", zIndex: 20, display: "flex", flexDirection: "column" }}>
+          <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--border)" }}>
             <div style={{ fontWeight: 700 }}>Ask the reconciliation</div>
             <div className="muted" style={{ fontSize: 12 }}>Limited to the app&apos;s data. {configured ? "A real AI provider phrases the answer." : "AI not configured: answers come from fixed lookups."} Figures always come from the calculation.</div>
           </div>
           <div style={{ flex: 1, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
             {msgs.length === 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{EXAMPLES.map((e) => <button key={e} className="btn" type="button" style={{ fontSize: 12, padding: "5px 8px" }} onClick={() => ask(e)}>{e}</button>)}</div>}
             {msgs.map((m, i) => (
-              <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "92%", background: m.role === "user" ? "#E8EEFB" : "#F4F6F8", borderRadius: 8, padding: "8px 10px", whiteSpace: "pre-wrap", fontSize: 13 }}>
+              <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "92%", background: m.role === "user" ? "var(--accent-bg)" : "var(--surface-2)", borderRadius: 8, padding: "8px 10px", whiteSpace: "pre-wrap", fontSize: 13 }}>
                 {m.text}
-                {m.warn && <ul style={{ color: "#8F2D0F", margin: "6px 0 0 16px" }}>{m.warn.map((w, k) => <li key={k}>{w}</li>)}</ul>}
+                {m.warn && <ul style={{ color: "var(--err-fg)", margin: "6px 0 0 16px" }}>{m.warn.map((w, k) => <li key={k}>{w}</li>)}</ul>}
                 {m.meta && <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>{m.meta}</div>}
               </div>
             ))}
             {busy && <div className="muted" style={{ fontSize: 12 }}>Looking up the data…</div>}
             <div ref={end} />
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); ask(q); }} style={{ display: "flex", gap: 6, padding: 10, borderTop: "1px solid #E2E5EA" }}>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about a customer, finding, invoice…" aria-label="Question" maxLength={300} style={{ flex: 1, padding: "8px 10px", border: "1px solid #C9CFD8", borderRadius: 6, fontFamily: "inherit", fontSize: 13 }} />
+          <form onSubmit={(e) => { e.preventDefault(); ask(q); }} style={{ display: "flex", gap: 6, padding: 10, borderTop: "1px solid var(--border)" }}>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about a customer, finding, invoice…" aria-label="Question" maxLength={300} style={{ flex: 1, padding: "8px 10px", border: "1px solid var(--border-strong)", borderRadius: 6, fontFamily: "inherit", fontSize: 13 }} />
             <button className="btn btn-p" type="submit" disabled={busy || !q.trim()}>Ask</button>
           </form>
         </div>

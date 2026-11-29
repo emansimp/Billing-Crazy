@@ -17,7 +17,7 @@ export default function RunPanel({ lastRun }: { lastRun: string }) {
     <div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end", marginTop: 10 }}>
         <div><div className="lbl">Period</div>
-          <select aria-label="Period" defaultValue="oct" style={{ marginTop: 4, padding: "8px 10px", border: "1px solid #C9CFD8", borderRadius: 6, fontFamily: "inherit", fontSize: 13 }}>
+          <select aria-label="Period" defaultValue="oct" style={{ marginTop: 4, padding: "8px 10px", border: "1px solid var(--border-strong)", borderRadius: 6, fontFamily: "inherit", fontSize: 13 }}>
             <option value="oct">October 2026</option><option value="nov" disabled>November 2026 (out of scope)</option>
           </select></div>
         <button className="btn" type="button" disabled title="This build loads files with scripts/load_raw.py; browser upload is not built">Upload month&apos;s files</button>

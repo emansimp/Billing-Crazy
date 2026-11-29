@@ -7,8 +7,8 @@ export const dynamic = "force-dynamic";
 const PAGE = 15;
 
 function Var({ under, over }: { under: any; over: any }) {
-  if (Number(over) > 0) return <div><div style={{ color: "#8F2D0F", fontWeight: 600 }}>{money(over, { sign: true })}</div><div style={{ fontSize: 11, color: "#8F2D0F" }}>Over-billed</div></div>;
-  if (Number(under) > 0) return <div><div style={{ color: "#6B4A00", fontWeight: 600 }}>{money(under).replace("$", "−$")}</div><div style={{ fontSize: 11, color: "#6B4A00" }}>Under-billed</div></div>;
+  if (Number(over) > 0) return <div><div style={{ color: "var(--err-fg)", fontWeight: 600 }}>{money(over, { sign: true })}</div><div style={{ fontSize: 11, color: "var(--err-fg)" }}>Over-billed</div></div>;
+  if (Number(under) > 0) return <div><div style={{ color: "var(--warn-fg)", fontWeight: 600 }}>{money(under).replace("$", "−$")}</div><div style={{ fontSize: 11, color: "var(--warn-fg)" }}>Under-billed</div></div>;
   return <span className="muted">$0.00</span>;
 }
 const Note = ({ children }: { children?: React.ReactNode }) => (children ? <div className="muted" style={{ fontSize: 11 }}>{children}</div> : null);
@@ -33,7 +33,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
         <form method="get" action="/reconciliation" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <input type="hidden" name="f" value={f} /><input type="hidden" name="basis" value={basis} />
-          <input name="q" defaultValue={q} placeholder="Customer or NetSuite ID" aria-label="Search customers" style={{ padding: "8px 10px", border: "1px solid #C9CFD8", borderRadius: 6, fontFamily: "inherit", fontSize: 13, minWidth: 200 }} />
+          <input name="q" defaultValue={q} placeholder="Customer or NetSuite ID" aria-label="Search customers" style={{ padding: "8px 10px", border: "1px solid var(--border-strong)", borderRadius: 6, fontFamily: "inherit", fontSize: 13, minWidth: 200 }} />
           <button className="btn" type="submit">Search</button>
           {[["all", "All"], ["variance", "Variance only"], ["info", "Needs info"]].map(([k, l]) => <Link key={k} href={href({ f: k })} className={`btn${f === k ? " btn-p" : ""}`}>{l}</Link>)}
         </form>
@@ -52,7 +52,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
           </thead>
           <tbody>
             {shown.map((r: any) => (
-              <tr key={r.salesforce_account_id} style={r.has_variance ? { background: "#FFF8F5" } : undefined}>
+              <tr key={r.salesforce_account_id} style={r.has_variance ? { background: "var(--err-bg)" } : undefined}>
                 <td><Link href={`/reconciliation/customer?id=${r.salesforce_account_id}`}>{r.customer}</Link></td><td>{r.ns_id}</td>
                 <td className="num">{money(pick(r, "exp"))}<Note>{r.plat_note}</Note></td><td className="num">{money(pick(r, "bill"))}</td><td className="num"><Var under={pick(r, "under")} over={pick(r, "over")} /></td>
                 <td className="num">{r.usage_unattributed ? <span className="muted">To be verified</span> : money(r.usage_exp)}</td>
@@ -71,12 +71,12 @@ export default async function Customers({ searchParams }: { searchParams: Promis
             )}
           </tbody>
           <tfoot>
-            <tr style={{ fontWeight: 600, background: "#F8F9FB" }}>
+            <tr style={{ fontWeight: 600, background: "var(--surface-2)" }}>
               <td colSpan={2}>All {sum?.customers} customers</td>
               <td className="num">{money(sum && sum[`plat_exp_${alloc ? "alloc" : "inv"}`])}</td><td className="num">{money(sum && sum[`plat_bill_${alloc ? "alloc" : "inv"}`])}</td>
               <td className="num"><Var under={sum && sum[`plat_under_${alloc ? "alloc" : "inv"}`]} over={sum && sum[`plat_over_${alloc ? "alloc" : "inv"}`]} /></td>
               <td className="num">{money(sum?.usage_exp)}</td><td className="num">{money(sum?.usage_bill)}</td>
-              <td className="num"><div style={{ color: "#6B4A00" }}>{Number(sum?.usage_under) > 0 && <div>Under {money(sum?.usage_under)}</div>}</div><div style={{ color: "#8F2D0F" }}>{Number(sum?.usage_over) > 0 && <div>Over {money(sum?.usage_over)}</div>}</div></td><td></td>
+              <td className="num"><div style={{ color: "var(--warn-fg)" }}>{Number(sum?.usage_under) > 0 && <div>Under {money(sum?.usage_under)}</div>}</div><div style={{ color: "var(--err-fg)" }}>{Number(sum?.usage_over) > 0 && <div>Over {money(sum?.usage_over)}</div>}</div></td><td></td>
             </tr>
           </tfoot>
         </table>

@@ -25,7 +25,7 @@ export default async function Controls() {
           <tbody>
             {groups.map((g: any) => (
               <>
-                <tr key={`g-${g}`}><td colSpan={5} style={{ fontWeight: 700, background: "#F4F6F8" }}>{g}</td></tr>
+                <tr key={`g-${g}`}><td colSpan={5} style={{ fontWeight: 700, background: "var(--surface-2)" }}>{g}</td></tr>
                 {sorted.filter((c: any) => c.control_group === g).map((c: any) => (
                   <tr key={c.control_id}>
                     <td><b>{c.control_id}</b> {c.control_name}</td><td>{c.expected}</td><td>{c.found}{c.status === "pending" && <div className="muted" style={{ fontSize: 11 }}>{c.detail}</div>}</td>

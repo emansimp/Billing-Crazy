@@ -33,7 +33,7 @@ export default async function CustomerDetail({ searchParams }: { searchParams: P
         </div>
         <form method="get" action="/reconciliation/customer" style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <span className="lbl">Customer</span>
-          <select name="id" defaultValue={sel} style={{ padding: "8px 10px", border: "1px solid #C9CFD8", borderRadius: 6, fontFamily: "inherit", fontSize: 13 }}>
+          <select name="id" defaultValue={sel} style={{ padding: "8px 10px", border: "1px solid var(--border-strong)", borderRadius: 6, fontFamily: "inherit", fontSize: 13 }}>
             {all.map((c) => <option key={c.salesforce_account_id} value={c.salesforce_account_id}>{c.customer}</option>)}
           </select>
           <button className="btn" type="submit">Show</button>
@@ -48,14 +48,14 @@ export default async function CustomerDetail({ searchParams }: { searchParams: P
           ["Usage billed vs expected", money(k.usage_billed), `Expected ${money(k.usage_expected)} · ${usageVar}`],
           ["Platform revenue, October", money(k.plat_revenue_posted), `Posted equals ${money(k.plat_fee_for_posted).replace(/\.00$/, "")} × ${k.plat_days} ÷ 365. Billing is ${money(k.plat_invoice_amount)}.`],
           ["Usage accrual, October", money(k.usage_accrual_posted), `Expected ${money(k.usage_accrual_expected)} · accrual ${Number(k.usage_accrual_diff) === 0 ? "matches" : `${money(String(k.usage_accrual_diff).replace("-", ""))} ${Number(k.usage_accrual_diff) > 0 ? "high" : "low"}`}`]]
-          .map(([t, v, s]) => <div key={t} className="card" style={{ padding: 16, ...(/over-billed|under-billed|high|low/.test(s) ? { borderColor: "#F0B8A4" } : {}) }}><div className="lbl">{t}</div><div style={{ fontSize: 24, fontWeight: 700, margin: "4px 0" }}>{v}</div><div className="muted" style={{ fontSize: 12 }}>{s}</div></div>)}
+          .map(([t, v, s]) => <div key={t} className="card" style={{ padding: 16, ...(/over-billed|under-billed|high|low/.test(s) ? { borderColor: "var(--err-border)" } : {}) }}><div className="lbl">{t}</div><div style={{ fontSize: 24, fontWeight: 700, margin: "4px 0" }}>{v}</div><div className="muted" style={{ fontSize: 12 }}>{s}</div></div>)}
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
         <section className="card" style={{ flex: "1 1 420px", padding: 20 }}>
           <h3 style={{ margin: "0 0 8px", fontSize: 16 }}>Contract versions</h3>
           {versions.map((v: any) => (
-            <div key={v.doc} style={{ padding: "10px 0", borderTop: "1px solid #EEF0F3" }}>
+            <div key={v.doc} style={{ padding: "10px 0", borderTop: "1px solid var(--border-soft)" }}>
               <div style={{ fontWeight: 600 }}>{v.doc} · {v.type_label} {v.billing_load_missing && <Chip tone="err">Billing load not recorded</Chip>}</div>
               <div className="muted">{v.summary}</div>
             </div>
@@ -78,7 +78,7 @@ export default async function CustomerDetail({ searchParams }: { searchParams: P
         </section>
       </div>
 
-      <section className="card"><div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E5EA" }}><h3 style={{ margin: 0, fontSize: 16 }}>Invoices and credit notes</h3></div>
+      <section className="card"><div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)" }}><h3 style={{ margin: 0, fontSize: 16 }}>Invoices and credit notes</h3></div>
         <div style={{ overflowX: "auto" }}><table className="t">
           <thead><tr><th>Invoice</th><th>Type</th><th>Issued</th><th>Service period</th><th className="num">Amount</th><th>Status</th><th>Use in October review</th></tr></thead>
           <tbody>{invoices.map((i: any) => <tr key={i.invoice}><td><Link href={`/invoices?scope=all&invoice=${i.invoice}`}>{i.invoice}</Link></td><td>{i.type}</td><td>{when(i.issued)}</td><td>{i.service_period}</td><td className="num">{money(i.amount)}</td><td><Chip tone={i.status === "Paid" ? "ok" : "gray"}>{i.status}</Chip></td><td>{i.use_in_review}</td></tr>)}</tbody>
@@ -90,7 +90,7 @@ export default async function CustomerDetail({ searchParams }: { searchParams: P
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
         <section className="card" style={{ flex: "2 1 520px", minWidth: 0 }}>
-          <div style={{ padding: "16px 20px", borderBottom: "1px solid #E2E5EA" }}><h3 style={{ margin: 0, fontSize: 16 }}>Accounting trail, October</h3></div>
+          <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)" }}><h3 style={{ margin: 0, fontSize: 16 }}>Accounting trail, October</h3></div>
           <div style={{ overflowX: "auto" }}><table className="t">
             <thead><tr><th>Journal</th><th>Posting date</th><th>Created</th><th>Entry</th><th className="num">Amount</th></tr></thead>
             <tbody>{gl.map((g: any) => <tr key={g.journal}><td>{g.journal}</td><td>{when(g.posting_date)}</td><td>{when(g.created)}</td><td>{g.entry}</td><td className="num">{money(g.amount)}</td></tr>)}</tbody>

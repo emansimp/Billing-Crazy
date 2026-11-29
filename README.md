@@ -21,7 +21,7 @@ service against what it billed, explains every difference, proposes billing corr
 | Platform subscription (day-based allocation) | $93,060.17 | $92,534.14 | $526.03 | $0.00 |
 | Workflow-run usage | $77,944.60 | $74,731.90 | $6,309.50 | $3,096.80 |
 
-- 15 findings (F-01 to F-15): 6 Error, 3 Needs info, 6 Valid explanation, with 6 proposed billing corrections.
+- 15 findings (F-01 to F-15): 6 Error, 3 Needs info, 6 Valid explanation, with 5 proposed billing corrections.
 - Proposed October entries: 4 posting entries plus one selector line (Zephyr concession, default no entry). Debits equal credits at **$10,358.36**. Net October revenue effect **+$3,638.73** (usage +$3,112.70, platform +$526.03).
 - 19 controls: 18 pass, 1 open (usage mapped to a verified customer, because of the unassigned workspace).
 - Nothing is approved. The Controller approves each entry and each billing correction; the export is gated on approval.

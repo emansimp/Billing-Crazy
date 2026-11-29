@@ -20,7 +20,7 @@ export default function ApproveBar({ approved, entries, canApprove }: { approved
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <input value={by} onChange={(e) => setBy(e.target.value)} placeholder="Approver name (optional)" aria-label="Approver name" style={{ padding: "8px 10px", border: "1px solid #C9CFD8", borderRadius: 6, fontFamily: "inherit", fontSize: 13, width: 200 }} />
+        <input value={by} onChange={(e) => setBy(e.target.value)} placeholder="Approver name (optional)" aria-label="Approver name" style={{ padding: "8px 10px", border: "1px solid var(--border-strong)", borderRadius: 6, fontFamily: "inherit", fontSize: 13, width: 200 }} />
         <button className="btn btn-p" type="button" disabled={busy || all || !canApprove} onClick={() => go("/api/journal/approve", { by })}>{all ? "Entries approved" : "Approve entries as Controller"}</button>
         {approved > 0 && <button className="btn" type="button" disabled={busy} onClick={() => go("/api/journal/revoke", {})}>Revoke approval</button>}
       </div>
