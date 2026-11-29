@@ -95,6 +95,7 @@ The app lists these on **Reconciliation, Assumptions and open items**. Main ones
 - October 2026 only. Month handling is limited in four places: `calc.months` lists September and October, the invoice schedule window is fixed, `ref.close_params` is a single row, and opening balances come from one file.
 - Browser CSV upload is not built (the button is disabled). Files load through `scripts/load_raw.py`.
 - No sign-in. Decisions, approvals and scenario inputs go through server routes with a service key; the deciding name is optional free text. A production system needs real identity and roles.
+- Migrations 0001 to 0033 were applied in order to the live project; a from-scratch apply on an empty database has not been run.
 - Citation checks in the AI guardrail verify that an ID exists in the context, not that it is the best support for the sentence.
 - The duplicate-record check and a customer header date still read the loaded mapping file directly, so a workspace verification does not change them.
 
