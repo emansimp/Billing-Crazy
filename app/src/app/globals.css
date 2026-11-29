@@ -39,3 +39,6 @@ a{color:var(--link)}a:hover{color:var(--accent-hover)}
 input,select,textarea{background:var(--surface-2);color:var(--text)}
 input::placeholder,textarea::placeholder{color:#6F6F6F}
 code{color:#D8D8D8}
+select{-webkit-appearance:none;appearance:none;background-color:var(--surface-2);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%239B9B9B' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px !important;border:1px solid var(--border-strong);border-radius:6px;box-shadow:none}
+select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select:disabled{opacity:.6;cursor:not-allowed}
