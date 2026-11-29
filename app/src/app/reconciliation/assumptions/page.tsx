@@ -17,7 +17,8 @@ export default async function Assumptions() {
           <thead><tr><th>Ref</th><th>Item</th><th>What we know</th><th>What is missing</th><th>Exposure</th><th>Owner</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>{open.map((o: any) => (
             <tr key={o.ref}><td>{o.ref}</td><td style={{ fontWeight: 600, minWidth: 140 }}>{o.item}</td><td style={{ minWidth: 220 }}>{o.what_we_know}</td><td style={{ minWidth: 200 }}>{o.what_is_missing}</td><td style={{ minWidth: 200 }}>{o.exposure}</td><td>{o.owner}</td>
-              <td><Chip tone={o.status === "Resolved" ? "ok" : "info"}>{o.status}</Chip></td></tr>
+              <td><Chip tone={o.status === "Resolved" ? "ok" : "info"}>{o.status}</Chip></td>
+              <td>{o.status === "Open" ? <CloseAction kind="open_item" id={o.ref} state="open" /> : o.resolved_by ? <CloseAction kind="open_item" id={o.ref} state="done" actedBy={o.resolved_by} note={o.resolved_note} /> : <span className="muted" style={{ fontSize: 12 }}>Resolved from the data</span>}</td></tr>
           ))}</tbody>
         </table></div>
       </section>
