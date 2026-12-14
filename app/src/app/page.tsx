@@ -30,17 +30,19 @@ function Section({ n, question, children }: { n: number; question: string; child
     </section>
   );
 }
-const Big = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
+const Big = ({ label, value, tone, note }: { label: string; value: string; tone?: string; note?: string }) => (
   <div style={{ border: "1px solid var(--border-soft)", borderRadius: 8, padding: 14, flex: "1 1 160px" }}>
     <div className="muted" style={{ fontSize: 12 }}>{label}</div>
     <div style={{ fontSize: 26, fontWeight: 700, color: tone ?? "var(--text)", marginTop: 2 }}>{value}</div>
+    {note && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{note}</div>}
   </div>
 );
 
+
 export default async function Landing() {
-  const [header, q1, q2, q3, q3s, counts, findings, corrections, ready, ws] = await Promise.all([
+  const [header, q1, q2, q3, q3s, counts, findings, corrections, ready, ws, gap] = await Promise.all([
     one("ui_close_header"), view("ui_overview_q1", "select=*&order=sort_no"), one("ui_overview_q2"), view("ui_overview_q3", "select=*&order=sort_no"), one("ui_overview_q3_summary"),
-    one("ui_findings_counts"), view("ui_findings_list", "select=*&order=sort_no"), view("ui_billing_corrections", "select=*&order=ref"), one("ui_readiness"), one("ui_unassigned_workspace"),
+    one("ui_findings_counts"), view("ui_findings_list", "select=*&order=sort_no"), view("ui_billing_corrections", "select=*&order=ref"), one("ui_readiness"), one("ui_unassigned_workspace"), one("ui_billing_gap"),
   ]);
   const total = q1.find((r: any) => r.stream === "Total");
   const newCorrections = corrections.filter((c: any) => c.status !== "Already issued");
@@ -66,7 +68,21 @@ export default async function Landing() {
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
             <Big label="Should have billed" value={money(total?.expected)} />
             <Big label="Actually billed" value={money(total?.billed)} />
-            <Big label="Net effect on October revenue" value={money(q3s?.net_revenue_effect, { sign: true })} tone="var(--accent)" />
+            <Big label="Under-billed overall" value={money(gap?.billing_gap)} tone="var(--warn-fg)" note="Should have billed minus actually billed" />
+          </div>
+          <div style={{ border: "1px solid var(--accent)", borderRadius: 8, padding: 14, background: "var(--accent-bg)" }}>
+            <div className="lbl">October revenue adjustment needed</div>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginTop: 2 }}>
+              <span style={{ fontSize: 28, fontWeight: 700, color: "var(--accent)" }}>{money(q3s?.net_revenue_effect, { sign: true })}</span>
+              <span style={{ fontWeight: 600 }}>increases October revenue</span>
+              <Chip tone="info">proposed, not yet approved</Chip>
+            </div>
+            <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>
+              Revenue was understated because we under-billed and under-accrued. The proposed entries add {money(q3.find((r: any) => r.sort_no === 2)?.amount)} of missed usage and {money(q3.find((r: any) => r.sort_no === 3)?.amount)} of platform revenue, and remove {money(q3.find((r: any) => r.sort_no === 1)?.amount)} where Cedar Harbor was over-billed.
+            </div>
+            <div style={{ fontSize: 13, marginTop: 8 }}>
+              <b>Why it is not the same as the gap:</b> {money(gap?.billing_gap)} under-billed overall{Number(gap?.no_october_entry_amount) !== 0 ? <>, less {money(gap?.no_october_entry_amount)} ({gap?.no_october_entry_customers}) that needs no October entry because the accrual was already right and is fixed by a November invoice</> : null}, equals {money(q3s?.net_revenue_effect)}.
+            </div>
           </div>
         </div>
         <section className="card" style={{ flex: "1 1 420px", padding: 20, display: "flex", flexDirection: "column", height: 470, boxSizing: "border-box" }}>
@@ -114,7 +130,7 @@ export default async function Landing() {
         <h3 style={{ margin: "20px 0 8px", fontSize: 15, fontWeight: 600 }}>October accounting adjustments</h3>
         <table className="t"><tbody>
           {q3.map((r: any) => <tr key={r.label}><td>{r.label}</td><td className="num">{money(r.amount)}</td></tr>)}
-          <tr><td style={{ fontWeight: 600 }}>Net effect on October revenue ({q3s?.proposed_entries} proposed entries)</td><td className="num" style={{ fontWeight: 600 }}>{money(q3s?.net_revenue_effect, { sign: true })}</td></tr>
+          <tr><td style={{ fontWeight: 600 }}>Revenue adjustment needed, increases October revenue ({q3s?.proposed_entries} proposed entries)</td><td className="num" style={{ fontWeight: 600 }}>{money(q3s?.net_revenue_effect, { sign: true })}</td></tr>
         </tbody></table>
         <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Credit notes reduce AR in November and do not reduce revenue a second time. Nothing is posted from this app; the Controller approves each entry first.</div>
 

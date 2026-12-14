@@ -70,11 +70,11 @@ Requirements: a Supabase project, Node 20+, Python 3.10+, and (for the optional 
 | `playbooks/` | What to do for Error, Needs info, Valid explanation, and next-month controls |
 | `metrics/` | Metric definitions |
 | `prompts/` | AI prompt templates with required context fields |
-| `golden/` | 444 SQL tests with expected values computed independently from the source files |
+| `golden/` | 446 SQL tests with expected values computed independently from the source files |
 | `chart_of_accounts.v1.yaml` | Accounts used by the proposed entries (2250, 4090 and 6900 are **placeholders**, flagged everywhere) |
 
 ## Tests
-- `python3 -I scripts/run_golden.py` runs every golden SQL test against the database (444 pass).
+- `python3 -I scripts/run_golden.py` runs every golden SQL test against the database (446 pass).
 - `python3 scripts/test_close_actions.py` runs the whole path to "Ready to close" through in-app actions (decide findings, approve entries, resolve open items with a note, accept the open control as an exception with a reason) inside a rolled-back transaction and checks the rules.
 - `python3 scripts/test_treatment_scenarios.py` applies every treatment option to every journal line inside a rolled-back transaction and checks balance, accounts, periods, required inputs and Cedar's 1150 netting to zero (159 checks).
 - `cd app && npm test` runs the AI guardrail tests, including the test that fails on a wrong number.
@@ -108,7 +108,7 @@ The app lists these on **Reconciliation, Assumptions and open items**. Main ones
 - October 2026 only. Month handling is limited in four places: `calc.months` lists September and October, the invoice schedule window is fixed, `ref.close_params` is a single row, and opening balances come from one file.
 - Browser CSV upload is not built (the button is disabled). Files load through `scripts/load_raw.py`.
 - No sign-in. Decisions and approvals go through server routes with a service key; the deciding name is optional free text. A production system needs real identity and roles.
-- Migrations 0001 to 0038 were applied in order to the live project; a from-scratch apply on an empty database has not been run.
+- Migrations 0001 to 0039 were applied in order to the live project; a from-scratch apply on an empty database has not been run.
 - The cross-reference checks that a cited ID exists, belongs to the customer discussed and is cited on each claim; it does not judge whether the ID is the best support for the sentence. Answers about all customers are capped at 75, because the totals include customers with Needs-info findings.
 - The AI database connection is the pooler in transaction mode; the first request after idle can take a second or two.
 - The duplicate-record check and a customer header date still read the loaded mapping file directly, so a workspace verification does not change them.
