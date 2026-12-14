@@ -31,9 +31,9 @@ function Section({ n, question, children }: { n: number; question: string; child
   );
 }
 const Big = ({ label, value, tone, note }: { label: string; value: string; tone?: string; note?: string }) => (
-  <div style={{ border: "1px solid var(--border-soft)", borderRadius: 8, padding: 14, flex: "1 1 160px" }}>
+  <div style={{ border: "1px solid var(--border-soft)", borderRadius: 8, padding: 14, flex: "1 1 140px", minWidth: 0 }}>
     <div className="muted" style={{ fontSize: 12 }}>{label}</div>
-    <div style={{ fontSize: 26, fontWeight: 700, color: tone ?? "var(--text)", marginTop: 2 }}>{value}</div>
+    <div style={{ fontSize: 24, fontWeight: 700, color: tone ?? "var(--text)", marginTop: 2 }}>{value}</div>
     {note && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{note}</div>}
   </div>
 );
@@ -68,7 +68,7 @@ export default async function Landing() {
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
             <Big label="Should have billed" value={money(total?.expected)} />
             <Big label="Actually billed" value={money(total?.billed)} />
-            <Big label="Under-billed overall" value={money(gap?.billing_gap)} tone="var(--warn-fg)" note="Should have billed minus actually billed" />
+            <Big label="Under-billed overall" value={money(gap?.billing_gap)} tone="var(--warn-fg)" note="Should have billed minus billed" />
           </div>
           <div style={{ border: "1px solid var(--accent)", borderRadius: 8, padding: 14, background: "var(--accent-bg)" }}>
             <div className="lbl">October revenue adjustment needed</div>
